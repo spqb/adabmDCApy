@@ -9,6 +9,7 @@ The defaults are a good starting point for any family. This page explains when t
 | Training strategy | **PTT** (default) for the model you will rely on. **PCD** (`--strategy pcd`) for a fast first look, or for small families without strong clusters |
 | Model type | **bmDCA** (default). Use a sparse model only when sparsity is itself the goal |
 | Validation set | Provide one if you can (`-v`): training then stops at the best held-out likelihood, and sampling can check for memorization. Without it, training stops at the Pearson target, and there is no way to know whether that value suits the family |
+| Anchor (`--anchor`) | **low-rank** (default). `tree-low-rank` for RNA families, where it fits the base pairs better |
 | Local sampler | **Metropolized Gibbs** (default) or Gibbs. Avoid Metropolis on proteins |
 | Local sweeps (`--nsweeps`) | 10 (default). Raise to 100 when PTT reports trapped configurations |
 | Learning rate (`--lr`) | 0.01 (default). Do not raise it with PTT |
@@ -40,6 +41,17 @@ So: use PCD freely to explore, but train the final model with PTT, or at least s
 In the benchmarks `bmDCA` was better than `edgeDCA` on every count. With PTT, `edgeDCA` took as long or longer, stopped at a lower Pearson, and had an equal or lower validation likelihood; its archives also accumulated long ladders that made sampling slow, so PTT no longer accepts `edgeDCA`. With PCD at bmDCA-level targets, `edgeDCA` often exhausted its 50,000 graph updates, and its models did not mix: their resampled Pearson fell to 0.5–0.7 while training reported 0.92–0.96.
 
 Choose a sparse model when you need a sparse interaction graph (to interpret, or to keep a small parameter file), and then prefer PTT and check the model by sampling.
+
+## Which anchor?
+
+bmDCA starts from an [anchor](../quantities/anchor.md), a simple model fitted to the data and sampled exactly, which also sits at the bottom of the PTT ladder. The default, `low-rank`, describes the data with two hidden directions: smooth, family-wide tendencies (for example, "this subfamily prefers these residues") with few parameters. `tree-low-rank` adds a Chow–Liu tree: for each linked pair of positions, a full table of how often every combination of two states occurs, counted from the data.
+
+That table is what makes the difference:
+
+- **RNA.** With 5 states a pair has 25 combinations. On a base pair only a few occur (the Watson–Crick and GU pairs, and gaps), each seen many times, so the table is well estimated and encodes a real constraint. The tree finds most base pairs of the consensus structure (81% on RF00379, 89% on RF00023) and gave a better held-out likelihood (+0.023 nats per site), a shorter training and a faster sampling than the other anchors.
+- **Proteins with few effective sequences.** With 21 states a pair has 441 combinations, and with one to a few thousand effective sequences more than half never occur in the training set. The tree treats them as nearly forbidden. Every new sequence uses some of them somewhere along the tree's few hundred edges (70% of the validation sequences on bkace, 96% on LBD), and training cannot undo this, since those combinations are absent from its data too. On these families `tree-low-rank` lowered the held-out likelihood (bkace −1.04 against −1.01, LBD −2.09 against −1.66) and gave models whose PTT sampling did not converge within 10,000 rounds, while it took 45 minutes with `low-rank`. With many effective sequences (β-lactamase, 39,000) the tables fill up and the tree no longer overfits; there `low-rank` still reached a slightly higher held-out likelihood, after a longer training.
+
+So: keep `low-rank` for proteins, and try `--anchor tree-low-rank` for RNA. `--anchor profile` (independent sites) gave the best held-out likelihood on bkace and LBD, by 0.01–0.04 nats per site, but its models took 2.5–5.5× longer to sample.
 
 ## How many local sweeps?
 
