@@ -48,7 +48,7 @@ Default: bmDCA, PTT, 10240 chains, 10 Metropolized Gibbs sweeps per exchange rou
 | `-l`, `--label` | none | Prefix of output files |
 | `-m`, `--model` | `bmDCA` | `bmDCA`, `eaDCA` (PTT or PCD), `edDCA`, `edgeDCA` (PCD only) |
 | `--strategy` | `ptt` | `ptt` or `pcd` |
-| `--anchor` | `tree-low-rank` | bmDCA from scratch: starting model, also `low-rank`, `tree` or `profile`; the ladder bottom with PTT, the initial parameters and chains with PCD |
+| `--anchor` | `low-rank` | bmDCA from scratch: starting model, also `tree-low-rank`, `tree` or `profile`; the ladder bottom with PTT, the initial parameters and chains with PCD |
 | `--anchor-rank` | 2 | Hidden units of the low-rank anchors, 1 to 3 |
 | `--nchains` | 10240 | Chains (per replica with PTT) |
 | `--nsweeps` | 10 | Sweeps per update (PCD) or per exchange round (PTT) |

@@ -295,7 +295,7 @@ def train_model(
         use_wandb: Enable Weights & Biases logging when output is configured.
         anchor: The exactly sampled model training starts from: ``"profile"``
             (default), ``"tree-low-rank"``, ``"low-rank"`` or ``"tree"``; see
-            :class:`TrainingConfig`. The command line defaults to ``"tree-low-rank"``.
+            :class:`TrainingConfig`. The command line defaults to ``"low-rank"``.
             Anchors other than the profile apply to bmDCA trained from scratch.
         anchor_rank: Hidden units of the low-rank anchors (1 to 3, default 2).
         centered_gradient: Update with the centering trick, with PCD and PTT

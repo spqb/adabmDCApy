@@ -1,6 +1,6 @@
 # The anchor
 
-The **anchor** is the starting point of bmDCA training (`--anchor`, default `tree-low-rank`). It is a Potts model that is coupled, unlike the profile, but still tractable: it can be fitted by exact maximum likelihood, sampled without Markov chains, and normalized exactly. It is fitted to the alignment before training. With PTT it replaces the profile at the bottom of the ladder, so the ladder needs fewer models. With PCD it is only the initial model: training starts from its parameters, with persistent chains drawn exactly from it.
+The **anchor** is the starting point of bmDCA training (`--anchor`, default `low-rank`). It is a Potts model that is coupled, unlike the profile, but still tractable: it can be fitted by exact maximum likelihood, sampled without Markov chains, and normalized exactly. It is fitted to the alignment before training. With PTT it replaces the profile at the bottom of the ladder, so the ladder needs fewer models. With PCD it is only the initial model: training starts from its parameters, with persistent chains drawn exactly from it.
 
 The anchor combines two tractable models:
 
@@ -228,9 +228,9 @@ The profile serves at the bottom of the ladder because its samples are exact and
 
 | Options | Starting model |
 |---|---|
-| none, or `--anchor tree-low-rank` | Chow–Liu tree plus 2 Gaussian hidden units |
-| `--anchor-rank K` | Chow–Liu tree plus \(K\) Gaussian hidden units (\(K\) from 1 to 3) |
-| `--anchor low-rank [--anchor-rank K]` | \(K\) Gaussian hidden units, no tree |
+| none, or `--anchor low-rank` | 2 Gaussian hidden units, no tree |
+| `--anchor-rank K` | \(K\) Gaussian hidden units (\(K\) from 1 to 3) |
+| `--anchor tree-low-rank [--anchor-rank K]` | Chow–Liu tree plus \(K\) Gaussian hidden units |
 | `--anchor tree` | Chow–Liu tree |
 | `--anchor profile` | profile |
 
