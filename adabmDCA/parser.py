@@ -47,8 +47,9 @@ def add_args_dca(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     dca_args.add_argument(
         "--anchor", choices=ANCHORS, default=None,
         help=("bmDCA: the exactly sampled model training starts from, fitted to the data first (default: "
-              "tree-low-rank). 'tree-low-rank' is the Chow-Liu tree of the data plus Gaussian hidden units, "
-              "'low-rank' the hidden units alone, 'profile' independent sites. With PTT it sits at the bottom "
+              "low-rank). 'low-rank' is Gaussian hidden units, 'tree-low-rank' the Chow-Liu tree of the data "
+              "plus the hidden units, 'profile' independent sites. The tree fits RNA base pairs well but overfits "
+              "protein families with few effective sequences. With PTT it sits at the bottom "
               "of the ladder, which then needs fewer models; with PCD it gives the initial parameters and "
               "chains. Other models, warm starts, PTT resumes and reintegration start from the profile."),
     )

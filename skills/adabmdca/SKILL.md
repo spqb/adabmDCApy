@@ -64,7 +64,7 @@ Adapt this workflow to the request; skip preparation or validation already compl
 3. **Never overwrite a previous run.** Use a new `-o` folder (or `-l label`) per run. Only `--ptt-resume` reuses a folder, deliberately.
 4. **A finished training run is not a validated model.** When assessing training quality, read `training.json` → `data.stop_reason` and `data.converged`. For independent validation, sample the model with `--plot-sampling-logs` and a held-out set when available, then run `adabmDCA diagnose model -s check/sampling.json`, which compares the sampled Pearson with training and flags known failures. See [references/diagnostics.md](references/diagnostics.md).
 5. **Prefer PTT, use PCD to explore.** `--strategy pcd` is 9 to 41 times faster but nothing checks that its chains stay at equilibrium; on clustered protein families PCD models could not be sampled correctly. Prefer PTT (the CLI default) for production analyses unless the user has chosen another strategy; these measured speed and mixing differences are family-dependent.
-6. **Python defaults differ from the CLI.** `train_model` uses PCD unless `ptt=PTTConfig(...)` is passed, and starts from the profile unless `anchor="tree-low-rank"` is passed; the validation stop needs `PTTConfig(validation_stop=True)`; `sample_sequences` uses plain MCMC unless `ptt=True`; workflow functions default to `alphabet="protein"` (only `load_alignment` and `load_model` on `ptt.h5` detect it).
+6. **Python defaults differ from the CLI.** `train_model` uses PCD unless `ptt=PTTConfig(...)` is passed, and starts from the profile unless `anchor="low-rank"` (the CLI default) is passed; the validation stop needs `PTTConfig(validation_stop=True)`; `sample_sequences` uses plain MCMC unless `ptt=True`; workflow functions default to `alphabet="protein"` (only `load_alignment` and `load_model` on `ptt.h5` detect it).
 7. **Alphabets.** Detection tries DNA, then RNA, then protein. An RNA alignment without any `U` is read as DNA: pass `--alphabet rna`. For custom symbols pass the ordered token string (e.g. `--alphabet ABCD-`) and use the same string in every command that reads that model.
 8. **Positions are zero-based alignment columns** in every output (contacts, DMS labels such as `G27A`, parameter files). The DMS CSV also has `position_1based`. Alignment columns are not residue numbers of the full-length protein; map them before comparing with structures or assays.
 9. **Sample with PTT whenever a `ptt.h5` archive exists.** Look for `ptt.h5` (or `<label>_ptt.h5`) in the training folder before sampling. If it is there, pass it with `-p` and keep the default `--strategy ptt` (in Python: `sample_sequences(model="model/ptt.h5", ptt=True, ...)`), even if the user only mentions `params.dat.gz`. Use plain MCMC (`--strategy mcmc`) only when there is no archive (PCD-trained or imported models), or as an extra cross-check, and then confirm it reached its mixing time.
@@ -82,7 +82,7 @@ Adapt this workflow to the request; skip preparation or validation already compl
 | Strategy | `ptt` | `--strategy pcd` for a fast first look or small families without clusters |
 | Model | `bmDCA` | `-m eaDCA` (PTT or PCD) or `-m edDCA` / `-m edgeDCA` (PCD only) when a sparse graph is itself the goal |
 | Validation set | none | Always provide `-v` if possible: it enables the validation stop and the memorization checks |
-| Anchor | `tree-low-rank` (bmDCA from scratch) | Keep it; `--anchor profile` only to reproduce runs from before the anchor (see below) |
+| Anchor | `low-rank` (bmDCA from scratch) | Keep it; `--anchor tree-low-rank` can fit RNA families better, `--anchor profile` reproduces runs from before the anchor (see below) |
 | `--nsweeps` | 10 | 100 when PTT reports trapped configurations or stalls in a mixing check; restart from scratch, do not resume |
 | `--lr` | 0.01 | Do not raise it with PTT |
 | `--sampler` | `metropolized_gibbs` | `gibbs` is an alternative; benchmark mixing and cost before choosing `metropolis` for proteins |
@@ -91,7 +91,7 @@ Adapt this workflow to the request; skip preparation or validation already compl
 
 ### The anchor (`--anchor`)
 
-bmDCA from scratch defaults to `tree-low-rank`, a coupled model with exact sampling and known log Z. Keep rank 2 as a starting point; consider other anchors or rank 3 for a specific accuracy/cost tradeoff. Supported combinations, measured costs and family-specific examples are in [references/anchor.md](references/anchor.md); read it when choosing or troubleshooting the anchor.
+bmDCA from scratch defaults to `low-rank`, a coupled model with exact sampling and known log Z. `tree-low-rank` adds a Chow-Liu tree: better on RNA (it captures the base pairs), worse on protein families with few effective sequences (its pair tables overfit). Keep rank 2 as a starting point; consider other anchors or rank 3 for a specific accuracy/cost tradeoff. Supported combinations, measured costs and family-specific examples are in [references/anchor.md](references/anchor.md); read it when choosing or troubleshooting the anchor.
 
 ## Reference files
 

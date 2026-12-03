@@ -19,8 +19,8 @@ The anchor is fitted to the alignment by maximum likelihood before PTT starts. B
 
 | `--anchor` | Model | Fit, on a GPU |
 |---|---|---|
-| `tree-low-rank` (default) | Tree plus `--anchor-rank` hidden directions (2) | 29 s on RF00023 |
-| `low-rank` | Hidden directions only | 30 s on BLAT with 2 directions, 12 min with 3 |
+| `low-rank` (default) | `--anchor-rank` hidden directions (2), no tree | 30 s on BLAT with 2 directions, 12 min with 3 |
+| `tree-low-rank` | Tree plus `--anchor-rank` hidden directions (2) | 29 s on RF00023 |
 | `tree` | Tree only | 0.1 s, no optimization |
 | `profile` | Independent sites | none |
 

@@ -117,7 +117,7 @@ Pass `config=TrainingConfig(...)` to specify the training policy as one object. 
  - <b>`device`</b>:  Runtime device; `"auto"` selects an available accelerator.
  - <b>`dtype`</b>:  Training precision, `"float32"`, `"float64"`, or  `"bfloat16"`.
  - <b>`use_wandb`</b>:  Enable Weights & Biases logging when output is configured.
- - <b>`anchor`</b>:  The exactly sampled model training starts from: `"profile"`  (default), `"tree-low-rank"`, `"low-rank"` or `"tree"`; see  `TrainingConfig`. The command line defaults to `"tree-low-rank"`.  Anchors other than the profile apply to bmDCA trained from scratch.
+ - <b>`anchor`</b>:  The exactly sampled model training starts from: `"profile"`  (default), `"tree-low-rank"`, `"low-rank"` or `"tree"`; see  `TrainingConfig`. The command line defaults to `"low-rank"`.  Anchors other than the profile apply to bmDCA trained from scratch.
  - <b>`anchor_rank`</b>:  Hidden units of the low-rank anchors (1 to 3, default 2).
  - <b>`centered_gradient`</b>:  Update with the centering trick, with PCD and PTT  (default); `False` uses the raw gradient. See `TrainingConfig`.
  - <b>`allow_signed_weights`</b>:  Permit signed input weights for experimental  reintegration workflows.

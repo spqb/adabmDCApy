@@ -48,8 +48,8 @@ DEFAULT_DECIMATION_RATE = 0.01
 DEFAULT_DEVICE = "auto"
 DEFAULT_DTYPE = "float32"
 DEFAULT_ANCHOR = _DefaultStr("profile")
-# The command line starts bmDCA from the tree + low-rank anchor unless told otherwise.
-CLI_DEFAULT_ANCHOR = _DefaultStr("tree-low-rank")
+# The command line starts bmDCA from the low-rank anchor (rank 2, no tree) unless told otherwise.
+CLI_DEFAULT_ANCHOR = _DefaultStr("low-rank")
 DEFAULT_ANCHOR_RANK = _DefaultInt(2)
 
 DEFAULT_CHECKPOINT_INTERVAL = 500
@@ -106,7 +106,7 @@ class TrainingConfig:
         edge_empirical_pseudocount: edgeDCA: small pseudocount of the target
             statistics, which avoids zero frequencies.
         anchor: The exactly sampled model training starts from: ``"profile"`` (independent sites, the
-            default here; the command line defaults to ``"tree-low-rank"``), ``"tree-low-rank"`` (the Chow-Liu
+            default here; the command line defaults to ``"low-rank"``), ``"tree-low-rank"`` (the Chow-Liu
             tree of the data plus ``anchor_rank`` Gaussian hidden units), ``"low-rank"`` (the hidden units
             alone) or ``"tree"``. It is fitted to the data before training. With PTT
             it sits at the bottom of the ladder, which then needs fewer models; with PCD it gives the initial
