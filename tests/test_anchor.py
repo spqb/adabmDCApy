@@ -166,11 +166,11 @@ def test_ladder_starts_at_the_anchor_and_survives_an_archive(tmp_path, rank):
 def test_anchor_setting_is_validated_and_parsed():
     from adabmDCA.training.cli import anchor_options, create_parser
 
-    # Python starts from the profile, the command line from the tree + low-rank anchor.
+    # Python starts from the profile, the command line from the low-rank anchor.
     config = TrainingConfig()
     assert config.anchor == "profile" and config.anchor_rank == 2
     assert TrainingConfig(ptt=PTTConfig()).anchor == "profile"
-    assert TrainingConfig(anchor=CLI_DEFAULT_ANCHOR).anchor == "tree-low-rank"
+    assert TrainingConfig(anchor=CLI_DEFAULT_ANCHOR).anchor == "low-rank"
     with pytest.raises(InputValidationError):
         TrainingConfig(anchor="spline")
     for rank in (0, 4):
@@ -182,7 +182,7 @@ def test_anchor_setting_is_validated_and_parsed():
     with pytest.raises(InputValidationError, match="bmDCA"):
         TrainingConfig(model_type="eaDCA", anchor="tree")
     base = ["-d", "x.fasta", "-o", "out"]
-    assert anchor_options(create_parser().parse_args(base)) == {"anchor": "tree-low-rank"}
+    assert anchor_options(create_parser().parse_args(base)) == {"anchor": "low-rank"}
     assert anchor_options(create_parser().parse_args([*base, "--anchor", "low-rank", "--anchor-rank", "3"])) == {
         "anchor": "low-rank", "anchor_rank": 3}
     for removed in (["--ptt-anchor"], ["--anchor", "spline"]):
