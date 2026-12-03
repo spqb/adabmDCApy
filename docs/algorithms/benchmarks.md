@@ -90,58 +90,57 @@ Plain MCMC records the Pearson with the data at every sweep (`pearson_sampling.p
 
 ## Equilibrium of the trained models
 
-To assess the models themselves, plain MCMC was started where sampling from random sequences cannot get. For each family, 2,000 chains were started from two sets of configurations, and both final bmDCA models ran 50,000 sweeps of Metropolized Gibbs from each, with the Pearson, slope and mean energy recorded every 250 sweeps (`sample --strategy mcmc --init-sequences samples.fasta --nsweeps 50000 --record-every 250`):
+To assess the models themselves, plain MCMC was started where sampling from random sequences cannot get. For each family, 10,240 chains (as many as the training chains) were started from two sets of configurations, and both final bmDCA models ran 50,000 sweeps of Metropolized Gibbs from each, with the Pearson, slope and mean energy recorded every 250 sweeps (`sample --strategy mcmc --init-sequences samples.fasta --nsweeps 50000 --record-every 250`):
 
-- **The PTT samples of the PTT-trained model: each model against a known equilibrium.** These samples are at that model's equilibrium, certified independently by population renewal (bkace was resampled without the 3,000-round cap, and renewed after 3,600 rounds), and they match the data (training Pearson 0.94–0.96). For the PTT-trained model the run is the **control**: its equilibrium samples must not drift. For the PCD-trained model they are its equilibrium only if the two models agree. If they drift and lose agreement with the data, the PCD-trained model's equilibrium is not the data.
+- **The PTT samples of the PTT-trained model: each model against a known equilibrium.** These samples are at that model's equilibrium, certified independently by population renewal, and they match the data (training Pearson 0.98–0.99). For the PTT-trained model the run is the **control**: its equilibrium samples must not drift. For the PCD-trained model they are its equilibrium only if the two models agree. If they drift and lose agreement with the data, the PCD-trained model's equilibrium is not the data.
 - **Training sequences drawn with their weights: the data themselves, and a second start.** No model reproduces the data exactly, so both move these sequences to a higher energy at first, and this start alone cannot rank them. What it shows is where each model ends up: when a model reaches the same state from the data as from the PTT samples, that state is its equilibrium, and a departure of the PCD-trained model is not an artefact of starting from the other model's samples.
 
-From the PTT samples, start → end of the run (end: mean over the last 10,000 sweeps for the Pearson and the energy, the 50,000-sweep snapshot otherwise). Energy change is the chains' mean energy under the model being run, relative to the start. Cluster TV is the total-variation distance between the cluster shares of chains and data (k-means, 8 clusters on the first four principal components of the data):
+From the PTT samples, start → end of the run (end: mean over the last 10,000 sweeps for the training Pearson, the 50,000-sweep snapshot otherwise). Cluster TV is the total-variation distance between the cluster shares of chains and data (k-means, 8 clusters on the first four principal components of the data):
 
-| Family | Model | Train Pearson | Validation Pearson | Energy change | Cluster TV |
-| --- | --- | --- | --- | --- | --- |
-| RF00379 | PTT | 0.949 → 0.948 | 0.790 → 0.809 | −0.2 | 0.041 → 0.024 |
-| | PCD | 0.949 → 0.950 | 0.790 → 0.800 | +0.1 | 0.041 → 0.049 |
-| RF00023 | PTT | 0.938 → 0.937 | 0.839 → 0.832 | +0.7 | 0.068 → 0.067 |
-| | PCD | 0.938 → 0.927 | 0.839 → 0.841 | +5.6 | 0.068 → 0.103 |
-| beta_lactamase | PTT | 0.945 → 0.946 | 0.931 → 0.933 | −0.1 | 0.055 → 0.058 |
-| | PCD | 0.945 → 0.911 | 0.931 → 0.897 | +2.7 (+6 at 1,000 sweeps) | 0.055 → 0.156 |
-| LBD | PTT | 0.957 → 0.957 | 0.830 → 0.834 | +0.7 | 0.072 → 0.068 |
-| | PCD | 0.957 → 0.948 | 0.830 → 0.824 | +12.0 (+16 at 1,000 sweeps) | 0.072 → 0.086 |
-| bkace | PTT | 0.958 → 0.956 | 0.899 → 0.897 | +0.3 | 0.028 → 0.033 |
-| | PCD | 0.958 → 0.927 | 0.899 → 0.877 | +10.7 (+19 at 1,000 sweeps) | 0.028 → 0.077 |
+| Family | Model | Train Pearson | Validation Pearson | Cluster TV |
+| --- | --- | --- | --- | --- |
+| RF00379 | PTT | 0.982 → 0.983 | 0.827 → 0.829 | 0.039 → 0.047 |
+| | PCD | 0.982 → 0.982 | 0.827 → 0.822 | 0.039 → 0.047 |
+| RF00023 | PTT | 0.985 → 0.985 | 0.879 → 0.882 | 0.029 → 0.027 |
+| | PCD | 0.985 → 0.975 | 0.879 → 0.890 | 0.029 → 0.043 |
+| beta_lactamase | PTT | 0.990 → 0.990 | 0.977 → 0.977 | 0.019 → 0.017 |
+| | PCD | 0.990 → 0.984 | 0.977 → 0.973 | 0.019 → 0.041 |
+| LBD | PTT | 0.984 → 0.985 | 0.863 → 0.866 | 0.037 → 0.030 |
+| | PCD | 0.984 → 0.954 | 0.863 → 0.856 | 0.037 → 0.067 |
+| bkace | PTT | 0.985 → 0.984 | 0.925 → 0.924 | 0.047 → 0.043 |
+| | PCD | 0.985 → 0.964 | 0.925 → 0.912 | 0.047 → 0.062 |
 
-Along the PTT-model runs, the Pearson fluctuates with a standard deviation of 0.001–0.003 and the mean energy with 0.2–1.4.
+Along the PTT-model runs, the Pearson fluctuates with a standard deviation of 0.0003–0.0005 and the mean energy with 0.1–0.6.
 
 [![Relaxation from PTT samples, 1 to 50,000 sweeps](../figures/benchmarks/long_mcmc_relaxation.png){ width="900" }](../figures/benchmarks/long_mcmc_relaxation.png)
 
-*Chains started from the PTT samples, run with the PTT-trained (blue) and PCD-trained (red) models, averaged in bins evenly spaced in log(sweeps); the dot at the left is the start. Top: mean energy under the model being run, with the energy of each model's persistent chains at the end of training (dotted). Bottom: Pearson with the training correlations. Grey line: sweeps per training update (10; 100 for LBD). All panels of a row share the same vertical span. The PTT-trained model stays at its training chains' energy, which is its equilibrium, and keeps its Pearson. The PCD-trained model reaches its training chains' energy within the sweeps of one training update, with little change in Pearson; then, on β-lactamase, LBD and bkace, it sinks below that energy while the Pearson falls: its training chains were not at its equilibrium. On RF00379 neither model moves beyond the noise, and RF00023's PCD-trained model departs only in the first stage.*
+*Chains started from the PTT samples, run with the PTT-trained (blue) and PCD-trained (red) models, averaged in bins evenly spaced in log(sweeps); the dot at the left is the start. Top: mean energy under the model being run, with the energy of each model's persistent chains at the end of training (dotted). Bottom: Pearson with the training correlations. Grey line: the 10 sweeps per training update. All panels of a row share the same vertical span. The PTT-trained model stays at its training chains' energy, which is its equilibrium, and keeps its Pearson. The PCD-trained model reaches its training chains' energy within the sweeps of one training update, with little change in Pearson; then the Pearson falls on RF00023, β-lactamase, bkace and, most of all, LBD, and on the last three the energy also sinks below that of the training chains: its training chains were not at its equilibrium. On RF00379 neither model moves beyond the noise.*
 
 - **Every PTT-trained model keeps its equilibrium samples**, on every measure, for 50,000 sweeps.
-- **Four of the five PCD-trained models move them away.** Within the sweeps of one training update their chains settle at a higher energy, then the agreement with the data degrades: strongly on β-lactamase and bkace (training Pearson −0.03, validation −0.034 and −0.022, cluster shares shifted up to 1.5×), moderately on RF00023 (training Pearson −0.011, cluster TV 0.07 → 0.10, validation unchanged) and mildly on LBD (training Pearson −0.009). These models do not have the data as their equilibrium: their training Pearson was a property of the persistent chains.
+- **Four of the five PCD-trained models move them away.** Within the sweeps of one training update their chains settle at a higher energy, then the agreement with the data degrades: most on LBD (training Pearson −0.030, cluster TV 0.037 → 0.067) and bkace (−0.021; validation −0.013), less on RF00023 (−0.010, validation not lower) and β-lactamase (−0.006, validation −0.004, cluster TV more than doubled). These models do not have the data as their equilibrium: their training Pearson was a property of the persistent chains.
 - **RF00379's PCD model does not move**, in line with its matching held-out likelihood.
-- LBD, trained with 100 sweeps per update, shows the mildest effect; with one family per setting, the number of sweeps cannot be told apart from the family itself.
 
 **Why the energy of the PCD runs rises and then falls.** The persistent chains saved at the end of training show what each model was fitted to (dotted lines above). Mean energy under the PCD-trained model:
 
 | | RF00023 | β-lactamase | LBD | bkace |
 | --- | --- | --- | --- | --- |
-| PCD training chains | 184.5 | 300.7 | 393.0 | 290.4 |
-| Start (PTT samples) | 179.2 | 294.6 | 377.6 | 268.8 |
-| After one update's sweeps (10; 100 for LBD) | 185.7 | 301.1 | 391.0 | 289.9 |
-| After 50,000 sweeps | 185.4 | 297.5 | 390.9 | 278.0 |
+| PCD training chains | 154.9 | 272.8 | 375.1 | 387.5 |
+| Start (PTT samples) | 151.1 | 253.9 | 371.7 | 370.2 |
+| After one update's 10 sweeps | 154.9 | 269.4 | 374.9 | 386.8 |
+| After 50,000 sweeps | 155.0 | 270.5 | 372.5 | 382.4 |
 
-The PTT-trained models' own training chains, by contrast, sit at their equilibrium energy (within 2 on every family).
+The PTT-trained models' own training chains, by contrast, sit at their equilibrium energy (within 1 on every family).
 
-- **Fast stage, within the training's sweeps per update.** The chains reach the energy of the PCD training chains within 2–10 sweeps (8–24 from the training data) and stay there for hundreds of sweeps, while the Pearson hardly changes. This locally relaxed state is what training worked with: each update moves the persistent chains by 10 sweeps (100 on LBD), and the parameters were adjusted until this state reproduced the data.
-- **Slow stage, beyond it.** On β-lactamase, LBD and bkace the chains then sink below the training chains' energy over thousands to tens of thousands of sweeps, while the Pearson falls and the cluster shares shift. On β-lactamase and LBD this fall comes almost entirely from chains moving to clusters where the model's energy is lower; on bkace mostly from within the clusters. PCD only corrects what its chains visit, and lower-energy configurations they never reached during training were never penalized. On RF00023 the whole departure happens in the fast stage.
+- **Fast stage, within the training's sweeps per update.** The chains reach the energy of the PCD training chains within about 10 sweeps (within 4 of it on every family) and stay there for hundreds of sweeps, while the Pearson hardly changes. This locally relaxed state is what training worked with: each update moves the persistent chains by 10 sweeps, and the parameters were adjusted until this state reproduced the data.
+- **Slow stage, beyond it.** On β-lactamase, LBD and bkace the chains then sink below the training chains' energy over thousands to tens of thousands of sweeps, while the Pearson falls and the cluster shares shift. PCD only corrects what its chains visit, and lower-energy configurations they never reached during training were never penalized. On RF00023 the energy stays at the training chains' level while the Pearson still falls.
 
 [![Data and chains after 50,000 sweeps, β-lactamase and bkace](../figures/benchmarks/long_mcmc_pca.png){ width="860" }](../figures/benchmarks/long_mcmc_pca.png)
 
-*Training data (blue) and chains after 50,000 sweeps from PTT samples (orange), on the first two principal components of the data, with marginal histograms. Left: PTT-trained model; right: PCD-trained model. Under the PTT-trained models the marginals still match the data. Under the PCD-trained models the chains stay inside the data's clusters but redistribute among them: on β-lactamase the cluster at PC1 ≈ −4 is over-populated by about 1.5× while the one at PC1 ≈ −1 thins out; on bkace the chains pile up in the group at PC2 ≈ 6.*
+*Training data (blue) and chains after 50,000 sweeps from PTT samples (orange), on the first two principal components of the data, with marginal histograms. Left: PTT-trained model; right: PCD-trained model. Under the PTT-trained models the marginals still match the data. Under the PCD-trained models the chains stay inside the data's clusters but redistribute among them: the marginals show it, for example, in the group at PC2 ≈ 6 of bkace, which the PCD-trained model over-populates.*
 
-**Started from the training data.** Both models raise the energy of the training sequences within 250 sweeps, by 15 to 110 depending on the family, to the level of their own samples. Each model then ends where it ended from the PTT samples (Pearson within 0.004, energies within 2) on RF00379, RF00023, β-lactamase and LBD: the end states are the models' equilibria, and the PCD-trained models reach the same degraded state from either start. On bkace the Pearson stays about 0.01 higher from the data for both models (PTT 0.966 vs 0.956, PCD 0.931 vs 0.927) while the energies agree: there the chains equilibrate within clusters but still remember part of the data's cluster proportions after 50,000 sweeps. The PCD-trained model stays 0.03–0.035 below the PTT-trained one from either start. Under a bkace PTT model trained with 100 sweeps per update, the two starts agree ([10 vs 100 local sweeps](#10-vs-100-local-sweeps)).
+**Started from the training data.** Both models raise the energy of the training sequences within 250 sweeps, by 15 to 120 depending on the family, to the level of their own samples. Each model then ends where it ended from the PTT samples (training Pearson within 0.002, energies within 3) on RF00379, RF00023, β-lactamase and LBD: the end states are the models' equilibria, and the PCD-trained models reach the same degraded state from either start. On bkace the Pearson stays higher from the data for both models (PTT 0.987 vs 0.984, PCD 0.974 vs 0.964) while the energies agree: there the chains equilibrate within clusters but still remember part of the data's cluster proportions after 50,000 sweeps. From either start the PCD-trained model ends below the PTT-trained one on every family but RF00379, by 0.006 on β-lactamase, 0.012 on RF00023, 0.013 on bkace and 0.032 on LBD (starting from the data).
 
-**Mixing between clusters.** Cluster shares can only relax if chains move between clusters. Following each chain's cluster from snapshot to snapshot, the memory of the starting cluster (1: no chain has left it; 0: forgotten) is about 0 after 50,000 sweeps on RF00379, RF00023 and β-lactamase, 0.03–0.08 on LBD and 0.23–0.25 on bkace. On bkace the cluster shares are therefore only partly relaxed, and its PCD model's cluster drift is an underestimate. On LBD, whose PCA shows three well-separated islands, 70–80% of the chains visit another island during the run; the PCD model weights the islands like the PTT model, and departs from the data within them.
+**Mixing between clusters.** Cluster shares can only relax if chains move between clusters. Following each chain's cluster from snapshot to snapshot, the memory of the starting cluster (1: no chain has left it; 0: forgotten) is about 0 after 50,000 sweeps on RF00379, RF00023 and β-lactamase, and 0.25–0.35 on bkace and LBD. On these two the cluster shares are therefore only partly relaxed, and the cluster drift of their PCD models is an underestimate.
 
 ## Diversity and memorization
 
