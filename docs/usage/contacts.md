@@ -21,7 +21,7 @@ Positions in contact in the three-dimensional structure tend to co-evolve, and a
 | `--pseudocount` | Mean-field regularization (default 0.5) |
 | `-o`, `-l` | Output folder and optional file prefix |
 
-From an alignment, **plmDCA** fits a Potts model by maximizing the pseudo-likelihood: the probability of each residue given the rest of its sequence, which needs no sampling. It is the standard method for contact prediction and takes about a minute on a GPU for a protein domain of 100 positions and 40,000 sequences. The mean-field approximation inverts the covariance matrix instead: faster, but less accurate. A bmDCA model trained to reproduce the statistics of the data is a generative model, and its couplings predict contacts about as well as plmDCA's or better at the top of the list, but it takes training.
+From an alignment, **plmDCA** fits a Potts model by maximizing the pseudo-likelihood: the probability of each residue given the rest of its sequence, which needs no sampling. It is the standard method for contact prediction and takes about a minute on a GPU for a protein domain of 100 positions and 40,000 sequences. The mean-field approximation inverts the covariance matrix instead: faster, but less accurate. A bmDCA model trained to reproduce the statistics of the data is a generative model, and its couplings also predict contacts, but it takes training and was not more accurate: on the response-regulator receiver domain (PF00072, 40,000 sequences, contacts of CheY within 8 Å, \(|i-j|>4\)), the fraction of true contacts among the top \(L\) pairs was 0.95 for plmDCA, 0.93 for bmDCA trained with PTT (1 h 40 min) and 0.85 for mean field.
 
 ## Outputs
 
