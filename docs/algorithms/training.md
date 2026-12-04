@@ -14,7 +14,7 @@ When a residue pair is more frequent in the data than in the model, its coupling
 
 Persistent contrastive divergence keeps one population of chains (10,240 by default) across the whole training. bmDCA starts from the [anchor](../quantities/anchor.md) (`--anchor`, a tree plus two Gaussian hidden units by default), with the chains drawn exactly from it, so they start at the equilibrium of the initial model; the sparse models start from the profile. Each update runs `--nsweeps` sweeps (default 10) of every chain on the current model, computes \(p\) from the chains, and updates the parameters with learning rate `--lr`, along the [centred](#centred-updates) gradient. Because the model changes little between updates, the chains stay close to equilibrium as long as they decorrelate faster than the model moves.
 
-PCD is fast and works well on families without strong cluster structure. Its weakness is silent: when the model develops separated modes, chains stop moving between them, the estimate of \(p\) is biased toward the modes the chains happen to occupy, and the reported Pearson, computed from the same chains, still looks good. In the [benchmarks](benchmarks.md), PCD models of three large protein families could not even be checked, because plain MCMC sampling of the finished models did not mix within 10,000 sweeps.
+PCD is fast and works well on families without strong cluster structure. Its weakness is silent: when the model develops separated modes, chains stop moving between them, the estimate of \(p\) is biased toward the modes the chains happen to occupy, and the reported Pearson, computed from the same chains, still looks good. In the [benchmarks](benchmarks.md#equilibrium-of-the-trained-models), four of five PCD models, started from equilibrium samples, drifted away from the data under plain MCMC, while every PTT model kept the data as its equilibrium.
 
 The Pearson correlation rises quickly at first (about 0.9 after a few hundred updates) and then slowly, approximately as a power law. `--target 0.9` gives a usable coarse model in a fraction of the time.
 
@@ -130,7 +130,7 @@ A fully connected model has \(\binom{L}{2} q^2\) couplings, most of them small. 
 
 **edgeDCA** (edge activation) works on whole position pairs. At each step it picks the pair with the largest KL divergence between data and model pair distributions, including pairs already active, and sets its couplings directly, \(J_{ij}(a,b) \mathrel{+}= \log f^\alpha_{ij}(a,b) - \log p^\alpha_{ij}(a,b)\), where both frequencies are smoothed with the pseudocount \(\alpha\). There is no learning rate: the pseudocount sets the step size. With \(\alpha\) close to 1 both frequencies approach the uniform value and the step becomes small. The fixed point is still \(f = p\) for the unsmoothed frequencies, so the pseudocount does not limit what the model can represent. The default is 0.1, and values up to 0.95 help on difficult datasets. edgeDCA trains with PCD only: with PTT, its block updates kept moving the model at full speed, so the ladder kept growing (see [Diagnose a run](diagnostics.md#open-problems)).
 
-The [benchmarks](benchmarks.md#bmdca-vs-edgedca) found bmDCA preferable to edgeDCA in accuracy, robustness and cost on all six families. Use sparse models when sparsity itself is the goal.
+An earlier benchmark found bmDCA preferable to edgeDCA in accuracy, robustness and cost on all six families. Use sparse models when sparsity itself is the goal.
 
 ## When training stops
 

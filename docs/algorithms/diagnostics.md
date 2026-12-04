@@ -233,7 +233,7 @@ A run can finish cleanly and still produce a model that does not match its own m
 
 A PCD model has no ladder, so it can only be sampled with plain MCMC. Run `adabmDCA sample --strategy mcmc -p model_pcd/params.dat.gz -d train.fasta --plot-sampling-logs --max_nsweeps 10000`, then check:
 
-1. **The shape of `pearson_sampling.png`.** The Pearson with the data should rise and settle on a plateau. If it rises above its final level and then declines, the model was trained out of equilibrium. It reproduces the data only during a transient of the sampler, and its equilibrium samples are worse than what training reported. In the benchmarks this happened only with PCD-trained models, including one (RF00023) whose resampling reached its mixing time ([details](benchmarks.md#out-of-equilibrium-training-seen-in-resampling)). Retrain with PTT.
+1. **The shape of `pearson_sampling.png`.** The Pearson with the data should rise and settle on a plateau. If it rises above its final level and then declines, the model was trained out of equilibrium. It reproduces the data only during a transient of the sampler, and its equilibrium samples are worse than what training reported. In an earlier benchmark this happened only with PCD-trained models, including one (RF00023) whose resampling reached its mixing time ([how PCD models drift](benchmarks.md#equilibrium-of-the-trained-models)). Retrain with PTT.
 2. **The mixing time.** The run should report one instead of hitting `--max_nsweeps`. If it hits the budget, the samples are not at equilibrium and the model cannot be validated; on three benchmark protein families this was the case for every PCD model. Retrain with PTT.
 3. **The plateau value**, compared with the training Pearson at equal sample size, as for PTT models.
 
