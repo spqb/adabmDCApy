@@ -25,7 +25,21 @@ Positions in contact in the three-dimensional structure tend to co-evolve, and a
 
 One of `-p` and `-d` is required.
 
-From an alignment, **plmDCA** fits a Potts model by maximizing the pseudo-likelihood: the probability of each residue given the rest of its sequence, which needs no sampling. It is the standard method for contact prediction and takes about a minute on a GPU for a protein domain of 100 positions and 40,000 sequences. The mean-field approximation inverts the covariance matrix instead: faster, but less accurate. A bmDCA model trained to reproduce the statistics of the data is a generative model, and its couplings also predict contacts, but it takes training and was not more accurate: on the response-regulator receiver domain (PF00072, 40,000 sequences, contacts of CheY within 8 Å, \(|i-j|>4\)), the fraction of true contacts among the top \(L\) pairs was 0.95 for plmDCA, 0.93 for bmDCA trained with PTT (1 h 40 min) and 0.85 for mean field.
+## Which method?
+
+From an alignment, **plmDCA** (`--method plm`, the default; also known as GREMLIN) fits a Potts model by maximizing the pseudo-likelihood: the probability of each residue given the rest of its sequence, which needs no sampling. It is the standard method for contact prediction and takes about a minute on a GPU for a protein domain of 100 positions and 40,000 sequences. The mean-field approximation (`--method mf`) inverts the covariance matrix instead: it takes seconds, but is less accurate. A bmDCA model trained to reproduce the statistics of the data is a generative model, and its couplings also predict contacts, but it takes training and was not more accurate.
+
+On the response-regulator receiver domain (PF00072, 40,000 sequences, contacts of CheY within 8 Å, \(|i-j|>4\)), the fraction of true contacts among the top \(L\) pairs (PPV) was 0.95 for plmDCA, 0.93 for bmDCA trained with PTT (1 h 40 min) and 0.85 for mean field:
+
+![PPV of mean-field DCA, plmDCA and bmDCA on PF00072](../figures/pf00072/contacts/ppv_comparison.png){ width="520" }
+
+*Fraction of true contacts among the top-ranked pairs (|i − j| > 4; a pair is a contact when its heavy atoms are less than 8 Å apart in CheY, PDB 3CHY), against the number of pairs taken. The dotted line is the fraction of contacts among all pairs (0.14). Vertical lines: \(L/2\) and \(L\), with \(L = 111\).*
+
+The 55 top-scoring plmDCA pairs, drawn on the structure, are 53 true contacts:
+
+![Top plmDCA contacts on the CheY structure](../figures/pf00072/contacts/contacts_3d_plmdca.png){ width="760" }
+
+*The top \(L/2\) pairs predicted by plmDCA on CheY (3CHY), seen from the front and from the back. Each pair is a cylinder between the C-beta atoms of the two residues: green when the residues are in contact (53 pairs), red when they are not (2).*
 
 ## Outputs
 
@@ -34,7 +48,7 @@ From an alignment, **plmDCA** fits a Potts model by maximizing the pseudo-likeli
 | `contact_map.csv` | Columns `position_i`, `position_j`, `score`, one row per matrix entry: \(L^2\) rows, with both \((i,j)\) and \((j,i)\) and the diagonal |
 | `contact_map.txt` | The same, headerless (format of earlier versions) |
 | `contact_map.npy` | The full symmetric \(L\times L\) score matrix, zero on the diagonal |
-| `contact_map.json` | The score matrix, the method (`model` or `mean_field`), the alphabet and the model metadata |
+| `contact_map.json` | The score matrix, the method (`model`, `pseudo_likelihood` or `mean_field`), the alphabet and the model metadata |
 | `contact_map.png` | The score matrix as an image |
 
 With `-l`, every file name gets the `<label>_` prefix.
@@ -58,7 +72,8 @@ Positions are **zero-based alignment columns**.
 from adabmDCA import load_model, predict_contacts
 
 model = load_model("model/params.dat.gz", alphabet="rna")
-contacts = predict_contacts(model=model)                  # or predict_contacts(fasta_path="msa.fasta") for mean-field
+contacts = predict_contacts(model=model)                  # or predict_contacts(fasta_path="msa.fasta") for plmDCA,
+                                                          # method="mf" for mean field
 pairs = contacts.to_long_dataframe()                     # position_i, position_j, score
 top = pairs[pairs.position_j - pairs.position_i > 4].nlargest(136, "score")   # one row per pair
 ```
