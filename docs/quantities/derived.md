@@ -72,7 +72,7 @@ F_0 = F_{\vartheta_{\max}} + \int_0^{\vartheta_{\max}} \langle I(x,x^\star)\rang
 \log Z_0 = -F_0 ,
 \]
 
-with the integral computed by the trapezoidal rule over `--nsteps` values of \(\vartheta\) and MCMC averages at each. The estimate is only as good as the equilibration at each \(\vartheta\): for models whose chains do not mix it can be wrong by orders of magnitude. On six families where both were available, it agreed with the PTT bridge within 0.015 nats per site.
+with the integral computed by the trapezoidal rule over `--nsteps` values of \(\vartheta\) and MCMC averages at each. The estimate is only as good as the equilibration at each \(\vartheta\): for models whose chains do not mix it can be wrong by orders of magnitude.
 
 ## Context-dependent entropy
 

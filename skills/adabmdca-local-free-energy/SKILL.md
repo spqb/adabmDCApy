@@ -5,7 +5,7 @@ description: Rank or compare sequences under an adabmDCA Potts model with the lo
 
 # Local free energy with adabmDCA
 
-The energy E(x) rewards sequences at the bottom of narrow minima. The **local free energy**
+The energy E(x) is reliable for comparing sequences that are close to each other in sequence space (for example a wild type and its mutants), but it ignores the local geometry of the space around each sequence, so it is not a good predictor of quality at the global level: use the local free energy (below) to compare sequences globally. The energy rewards sequences at the bottom of narrow minima. The **local free energy**
 
     F(x) = E(x) - lambda * CDE_sum(x),    CDE_sum(x) = sum_i H[ p(a_i | x_-i) ]
 

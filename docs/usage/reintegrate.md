@@ -11,14 +11,16 @@ adabmDCA reintegrate -d natural.fasta --reint tested.fasta --adj adjustments.txt
 | Option | Meaning |
 | --- | --- |
 | `-d` | Natural alignment, as for `train` |
+| `--weights` | Optional weights of the natural sequences; computed by sequence-identity reweighting otherwise |
 | `--reint` | Tested sequences, aligned like the natural ones |
 | `--adj` | Text file with one number per tested sequence, in the same order: `1` for a sequence that passed the test, `-1` for one that failed. Values in between grade the outcome |
 | `--lambda_` | Strength of the experimental term. Default `1 / max|adj|`, which is 1 for ±1 adjustments |
+| `-l`, `--label` | Prefix of the output files (default `reintegrated`); the resolved \(\lambda\) is appended |
 
-The training options of [`train`](train.md) are accepted (model type, sweeps, chains, validation set, …). A good starting point is ±1 adjustments with `--lambda_ 1`; raise \(\lambda\) to give the experiments more influence over the natural data.
+The training options of [`train`](train.md) are accepted (model type, sweeps, chains, validation set, warm start with `-p`, `-c` and `--ptt-resume`, …). Sequences with unknown symbols and duplicates are dropped from both alignments, and the adjustment file may have one value per original or per retained tested sequence. The pseudocount defaults to \(10^{-6}\) (0.1 for edgeDCA) unless set with `--pseudocount`. A good starting point is ±1 adjustments with `--lambda_ 1`; raise \(\lambda\) to give the experiments more influence over the natural data.
 
 !!! note "Reintegration trains with PCD by default"
-    Unlike `train`, `reintegrate` uses PCD unless `--strategy ptt` is given; the `--ptt-*` options of `train` then apply, for bmDCA and eaDCA. Check a PCD result by sampling it with `sample --strategy mcmc` and making sure it mixes.
+    Unlike `train`, `reintegrate` uses PCD unless `--strategy ptt` is given; the `--ptt-*` options of `train` then apply, for bmDCA and eaDCA only. edDCA and edgeDCA can be reintegrated with PCD. Check a PCD result by sampling it with `sample --strategy mcmc` and making sure it mixes.
 
 ## What it does
 

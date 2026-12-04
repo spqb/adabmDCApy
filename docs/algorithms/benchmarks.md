@@ -148,7 +148,7 @@ On bkace and LBD most validation sequences use at least one combination the tree
 
 ## Sampling kernels
 
-The kernel and device measurements below come from an earlier benchmark and use RF00379 and cm_russ_natural (chorismate mutase, protein, L = 96, q = 21; 901 training sequences, M_eff 573), with 2,000 chains unless stated otherwise. For Apple GPUs, see [MPS vs CPU](#mps-vs-cpu) below.
+The kernel and device measurements below come from an earlier benchmark and use RF00379 with 2,000 chains unless stated otherwise. For Apple GPUs, see [MPS vs CPU](#mps-vs-cpu) below.
 
 Time per sweep, 2,000 chains, comparing the original PyTorch samplers with the current ones (Triton on GPU, Numba on CPU):
 
@@ -156,8 +156,6 @@ Time per sweep, 2,000 chains, comparing the original PyTorch samplers with the c
 | --- | --- | --- | --- | --- |
 | RF00379 bmDCA | GPU | 23.7 → 0.56 ms (42×) | 17.0 → 0.23 ms (74×) | 35.4 → 0.62 ms (57×) |
 | RF00379 bmDCA | CPU | 65.9 → 9.4 ms (7×) | 44.8 → 2.2 ms (21×) | 62.4 → 9.5 ms (7×) |
-| cm_russ bmDCA | GPU | 18.1 → 0.75 ms (24×) | 16.0 → 0.45 ms (35×) | 28.3 → 0.75 ms (38×) |
-| cm_russ bmDCA | CPU | 152 → 14.2 ms (11×) | 74.4 → 2.1 ms (36×) | 96.4 → 14.7 ms (7×) |
 
 The optimized kernels produce the same Markov chain as the originals (identical decorrelation curves, see [Sampling](sampling.md#local-moves)).
 
@@ -170,10 +168,9 @@ bmDCA training with identical settings on the GPU and on the CPU (16 threads, Nu
 | Family | Strategy | GPU | CPU | GPU speed-up |
 | --- | --- | --- | --- | --- |
 | RF00379 | PCD | 19 s | 5.1 min | 16× |
-| cm_russ_natural | PCD, 100 sweeps | 3.3 min | 39 min | 12× |
 | RF00379 | PTT | 2.9 min | 35 min | 12× |
 
-Per sampling sweep, the GPU is 15–20× faster for Gibbs and Metropolized Gibbs and 5–9× for Metropolis, which is cheap on CPU. A small RNA family trains on a CPU in minutes with PCD and in about half an hour with PTT; protein families of a few hundred positions need a GPU.
+Per sampling sweep, the GPU is 15–17× faster for Gibbs and Metropolized Gibbs and about 10× for Metropolis, which is cheap on CPU. A small RNA family trains on a CPU in minutes with PCD and in about half an hour with PTT.
 
 ## MPS vs CPU
 
@@ -196,12 +193,8 @@ sampler's input/output conversions:
 | RF00379 | Gibbs | 20.7 ms | 5.6 ms | 3.7× |
 | RF00379 | Metropolis | 6.4 ms | 2.1 ms | 3.1× |
 | RF00379 | Metropolized Gibbs | 21.9 ms | 5.7 ms | 3.9× |
-| cm_russ_natural | Gibbs | 59.4 ms | 12.4 ms | 4.8× |
-| cm_russ_natural | Metropolis | 9.0 ms | 8.5 ms | 1.1× |
-| cm_russ_natural | Metropolized Gibbs | 48.7 ms | 5.9 ms | 8.3× |
 
-**PCD training.** Dense bmDCA, 2,000 chains, **10 sweeps per update for both
-families**, Metropolized Gibbs, learning rate 0.01, seed 0 and sequence
+**PCD training.** Dense bmDCA, 2,000 chains, **10 sweeps per update**, Metropolized Gibbs, learning rate 0.01, seed 0 and sequence
 reweighting at 80% identity.
 The target Pearsons match the endpoints of the earlier PTT runs. Training
 uses the same `example_data` training/validation splits as the earlier runs. Times exclude loading, setup and compilation.
@@ -209,10 +202,8 @@ uses the same `example_data` training/validation splits as the earlier runs. Tim
 | Family | Target Pearson | CPU (Numba) | MPS (Apple Metal) | MPS speed-up | Updates CPU / MPS |
 | --- | --- | --- | --- | --- | --- |
 | RF00379 | 0.952 | 8.1 min | 2.5 min | 3.3× | 2,221 / 2,226 |
-| cm_russ_natural | 0.918 | 14.1 min | 4.7 min | 3.0× | 2,314 / 2,339 |
 
-The protein run uses
-10 sweeps here, versus 100 in the GPU vs CPU comparison above. Reaching the
+Reaching the
 training Pearson alone does not establish equilibrium or equal validation quality.
 
 ## Summary
