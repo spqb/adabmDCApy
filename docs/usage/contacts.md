@@ -55,9 +55,9 @@ With `-l`, every file name gets the `<label>_` prefix.
 
 Positions are **zero-based alignment columns**.
 
-![APC-corrected contact scores for RF00379](../figures/rf00379/contacts/contact_map_apc.png){ width="480" }
+![APC-corrected plmDCA contact scores for PF00072](../figures/pf00072/contacts/contact_map_plmdca.png){ width="480" }
 
-*RF00379: bright pairs have high scores. The anti-diagonal stripes are the base-paired helices of the RNA secondary structure.*
+*The `contact_map.png` of plmDCA on PF00072: warm colours are high scores. The broad band along the diagonal comes from pairs close in sequence; the isolated spots away from it are contacts between elements of the fold. Of the top \(L/2\) pairs, 9 are more than 30 positions apart.*
 
 ## Interpreting the scores
 
@@ -71,11 +71,11 @@ Positions are **zero-based alignment columns**.
 ```python
 from adabmDCA import load_model, predict_contacts
 
-model = load_model("model/params.dat.gz", alphabet="rna")
+model = load_model("model/params.dat.gz", alphabet="protein")
 contacts = predict_contacts(model=model)                  # or predict_contacts(fasta_path="msa.fasta") for plmDCA,
                                                           # method="mf" for mean field
 pairs = contacts.to_long_dataframe()                     # position_i, position_j, score
-top = pairs[pairs.position_j - pairs.position_i > 4].nlargest(136, "score")   # one row per pair
+top = pairs[pairs.position_j - pairs.position_i > 4].nlargest(111, "score")   # top L pairs, one row per pair (L = 111)
 ```
 
 Definition: [contact scores](../quantities/derived.md#contact-scores).

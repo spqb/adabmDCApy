@@ -212,12 +212,28 @@ A run can finish cleanly and still produce a model that does not match its own m
 
 1. Sample it: `adabmDCA sample -p model/ptt.h5 -d train.fasta -v validation.fasta --plot-sampling-logs -o check`.
 2. Compare the sampled Pearson (`sampling.json` → `ptt_diagnostics.final_pearson`, also in the summary) with the last training Pearson, at the same number of sequences as training chains. A drop larger than about 0.01 deserves attention.
-3. Look at `ptt_ladder_health.png`: amber links hold configurations that stay stuck above them longer than chance allows; red links hold enough of them to block renewal.
+3. Look at `ptt_ladder_health.png` ([how to read it](#ladder-health)): amber links hold configurations that stay stuck above them longer than chance allows; red links hold enough of them to block renewal.
 4. Look at `pca_1_2.png` and `data_vs_samples.png`: clusters whose share in the samples is far from ×1 are regions the model or its sampling mis-weights.
 5. Look at `distances.png` ([below](#distances-and-overfitting)): generated sequences should not sit closer to the training set than held-out ones, and none should be identical to a training sequence.
 6. Optionally, sample with `--strategy mcmc` as well. Plain MCMC gives a ladder-independent view when it mixes.
 
 **Trapped configurations do not mean bad samples.** A ladder with trapped links can still give PTT samples that match the data's share of every cluster, including the subfamily behind the trapping. What this does not establish is that the samples are at the model's own equilibrium: sampling starts from the profile and stops at the first renewal, so a deep basin that the chains rarely enter stays near the share the sampler reaches. For generation, the samples are good; as a statement about the model's weights, the share of such a basin may be underestimated. When links are flagged, sample with and without `--ptt-stationary` and compare the cluster shares: if they move, they are not converged.
+
+### Ladder health
+
+After sampling, the final populations of every pair of neighbouring models are compared. All of this comes from the energy difference \(W = E_{k+1} - E_k\) evaluated on both populations, without extra sampling.
+
+[![RF00379 ladder health](../figures/rf00379/sampling/ptt_ladder_health.png){ width="960" }](../figures/rf00379/sampling/ptt_ladder_health.png)
+
+*RF00379, six models. The title gives the endpoint \(\log Z\) from Bennett's acceptance ratio, the renewal time and the decay time of \(G\) ([fit](sampling.md#population-renewal)).*
+
+**Swap acceptance per link** (left). The diamond is the mean acceptance, near 0.25 by construction of the training ladder, so it says little alone. The bars show the acceptance of individual configurations against random partners: median (dot), 10% (triangle) and 1% (cross) quantiles, for upper configurations moving down (orange) and lower ones moving up (green). A 1% quantile far below the others, as for the upper configurations of the 0→1 link here (4·10⁻⁵), means some configurations practically cannot cross; a quantile at the 10⁻⁶ floor means none can. The next panel says whether that matters.
+
+**Trapped configurations** (right). For each link, the mean age of upper configurations whose downward swap probability is below 10⁻⁴ (immobile), divided by the mean age of the others. A ratio near 1 means immobility is transient: local moves free those configurations as fast as the rest renew. A ratio well above 1 means they stay stuck. The label gives the share of immobile configurations, how many of them are old (older than the renewal time), and the p-value of an age test.
+
+The test asks whether the ratio could come from chance. If immobility had nothing to do with age, the immobile configurations would be a random group of the replica; random groups of the same size give the null distribution of the ratio, and its 95% quantile is the black tick on each bar. With few immobile configurations the tick is high, because the mean age of a small group fluctuates a lot. The bar is grey when the ratio is within chance (p above 0.01 divided by the number of links), amber when the immobile configurations are older than chance but renewed (a slow link: it costs rounds, not correctness), and red when, in addition, the old immobile configurations outnumber the renewal tolerance (a blocking link, the same count renewal reports when it fails). Here every link is within chance: on 0→1, 1.5% of the configurations are immobile at the moment of measurement, with a ratio of 0.95 and p = 0.63, against the corrected level of 0.0025 for four links. When renewal fails, the title turns red and says how many configurations were never renewed; red bars then show where trapping explains the failure, and their absence means the ladder is slow throughout rather than blocked at one link.
+
+The free-energy differences of each link (forward, reverse and BAR, with bootstrap errors), the effective sample sizes of the reweighting and the Crooks slope are in `logs/ptt_ladder_health.log` and `sampling.json` → `ladder_health`. On the families studied they mostly reflected the snapshot spacing and were similar for easy and hard families, so they are not plotted.
 
 ### Checking a PCD model
 

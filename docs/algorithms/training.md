@@ -16,7 +16,7 @@ Persistent contrastive divergence keeps one population of chains (10,240 by defa
 
 PCD is fast and works well on families without strong cluster structure. Its weakness is silent: when the model develops separated modes, chains stop moving between them, the estimate of \(p\) is biased toward the modes the chains happen to occupy, and the reported Pearson, computed from the same chains, still looks good. In the [benchmarks](benchmarks.md#equilibrium-of-the-trained-models), four of five PCD models, started from equilibrium samples, drifted away from the data under plain MCMC, while every PTT model kept the data as its equilibrium.
 
-The Pearson correlation rises quickly at first (about 0.9 after a few hundred updates) and then slowly, approximately as a power law. `--target 0.9` gives a usable coarse model in a fraction of the time.
+The Pearson correlation rises quickly at first (about 0.9 after 100–300 updates on the benchmark families, and from the start on LBD) and then slowly, approximately as a power law. `--target 0.9` gives a usable coarse model in a fraction of the time.
 
 ## PTT: a ladder along the training trajectory
 
@@ -60,7 +60,7 @@ As training proceeds, the endpoint moves away from the rung below it, and their 
 3. **Replace T with H.** When the endpoint's acceptance with T drops below 0.25, T is discarded and H takes its place, with the chains saved in step 2. H is about 0.25 from the rung below it and about 0.5 from the endpoint. A new T is stored almost immediately, and the cycle starts again.
 4. **Compress.** Every rung costs as much as the endpoint. When the active ladder exceeds `--ptt-max-replicas` (2) after a replacement, PTT collects a **reservoir** of equilibrium configurations (20,480 by default, or twice the chain count if that is larger) at the rung that becomes the new bottom. It then drops the rungs below it and refreshes the new bottom from the reservoir instead of the anchor. The free-energy differences of the dropped links are added to the anchor, so \(\log Z\) remains available.
 
-The temporary snapshots are scaffolding. The flagged models form the sampling ladder, spaced at about 0.25 acceptance, which is why the mean acceptance of every link in the [ladder-health plot](sampling.md#ladder-health) sits near 0.25. The active ladder stays at 2–3 rungs. In the log, one cycle reads:
+The temporary snapshots are scaffolding. The flagged models form the sampling ladder, spaced at about 0.25 acceptance, which is why the mean acceptance of every link in the [ladder-health plot](diagnostics.md#ladder-health) sits near 0.25. The active ladder stays at 2–3 rungs. In the log, one cycle reads:
 
 ```text
 »    75  snapshot stored, swap acceptance 0.48
@@ -74,7 +74,7 @@ The temporary snapshots are scaffolding. The flagged models form the sampling la
 
 ### Mixing checks and recovery
 
-High swap acceptance between neighbours does not guarantee that configurations travel along the whole ladder. PTT therefore runs explicit **mixing checks**: at initialization, before every reservoir collection, and whenever the swap acceptance of some link falls below `--ptt-min-acceptance` (0.1). The default check, *population renewal*, labels every configuration with the round it entered the ladder and waits until all configurations present at the start have been replaced by newer ones, twice, within `--ptt-mixing-max-rounds` (20,000) rounds. Reservoir batches are spaced by the measured renewal time, so they are independent.
+High swap acceptance between neighbours does not guarantee that configurations travel along the whole ladder. PTT therefore runs explicit **mixing checks**: at initialization, before every reservoir collection, and whenever the swap acceptance of some link falls below `--ptt-min-acceptance` (0.1). The default check, *population renewal*, labels every configuration with the round it entered the ladder and waits until at most 1% (`--ptt-renewal-tolerance`) of the configurations present at the start remain, twice, within `--ptt-mixing-max-rounds` (20,000) rounds. Reservoir batches are spaced by the measured renewal time, so they are independent.
 
 When a check fails, PTT **recovers**: it searches the recovery points (the last checkpoint whose mixing check passed and the three most recent ones) backward for the newest one whose mixing check passes, restores it, halves both learning rates, and continues. After `--ptt-max-recoveries` (3) recoveries, training stops with an error that names the likely cause:
 
@@ -96,7 +96,7 @@ The default PTT optimizer, `adaptive`, does two things a fixed learning rate can
 
 **Pausing when the chains fall behind.** A small step in parameter space can still be too fast for the chains. When a new mode forms (a subfamily the model starts to represent), the time the chains need to populate it grows. If updates continue, the gradient is computed from chains that under-represent the mode, asks for more of it, and the model overshoots. The optimizer measures this **lag** before every update. Each endpoint configuration carries a memory of the energy changes recent updates imposed on it; if the chains had caught up, a configuration's current state would no longer correlate with those pushes. The remaining correlation, in population standard deviations, is the lag. It is measured along the *drift*, the energy difference between the endpoint and the rung below, which is the direction the model has moved, and along the tails of the drift distribution, where a forming mode first shows.
 
-When the lag exceeds `--ptt-lag-tolerance` (0.25), training **pauses**: a snapshot is inserted just below the endpoint, giving its chains a close neighbour to exchange with, and the ladder runs at fixed parameters until the lag halves (at most `--ptt-lag-pause-rounds`, 100 rounds). Another pause can start only after 10 updates. In the log:
+When the lag exceeds `--ptt-lag-tolerance` (0.25), training **pauses**: a snapshot is inserted just below the endpoint, giving its chains a close neighbour to exchange with, and the ladder runs at fixed parameters until the lag falls below half the tolerance (at most `--ptt-lag-pause-rounds`, 100 rounds). Another pause can start only after 10 updates. In the log:
 
 ```text
 »   198  pause: drift tail lag 0.28 → 0.07, inserted a snapshot, 0 extra rounds
@@ -116,7 +116,7 @@ When the lag exceeds `--ptt-lag-tolerance` (0.25), training **pauses**: a snapsh
     | Mode at equilibrium | ≥ 16.2% | 8.7% |
     | Equilibrium Pearson | 0.896 | 0.947 |
 
-    On β-lactamase and bkace the chains kept up at both 10 and 100 sweeps; the pause never fired and the trajectories were identical to those without it. When the chains keep up, the lag measurement costs one energy evaluation per update and changes nothing.
+    In the benchmark runs (low-rank anchor, 10 sweeps) the pause never fired on RF00379, RF00023, β-lactamase and LBD, where the largest lag was between 0.002 and 0.17; on bkace it fired once, at update 473. When the chains keep up, the lag measurement costs one energy evaluation per update and changes nothing.
 
 The lag is a linear-response estimate. For a mode that fills by rare transitions, such as a deep, narrow basin, it can underestimate how far the chains are from equilibrium, and the pause may come too late. That case is handled by more local sweeps ([F1](diagnostics.md#f1-a-narrow-basin-traps-configurations)). `--ptt-optimizer sgd` uses fixed steps without trust region or pause; it is meant for comparisons only.
 
@@ -140,15 +140,15 @@ Prefer bmDCA, and eaDCA with PTT if you need sparsity. edgeDCA is advisable only
 
 [![Validation stop on RF00379](../figures/benchmarks/rf00379_validation_stop.png){ width="1040" }](../figures/benchmarks/rf00379_validation_stop.png)
 
-*RF00379, 10 sweeps. Left: training and validation log-likelihood per site; the faint continuation is the same seed trained to 6,000 updates without stopping. Right: the validation curve, zoomed. The validation stop (dashed, update 2,695) fires near the maximum of the held-out likelihood, which then declines while the training likelihood keeps rising. The Pearson target (dotted) would have stopped earlier.*
+*RF00379, 10 sweeps, low-rank anchor. Left: training and validation log-likelihood per site; beyond the stop, the same run continued without stopping to 6,000 updates. Right: the validation curve, zoomed. The validation stop (dashed, update 2,816) fires just after the maximum of the held-out likelihood (dot), which then declines while the training likelihood keeps rising. The Pearson target (dotted, update 727) would have stopped much earlier.*
 
-With windows of 100 on RF00379 (three seeds, as in the figure), the rule stopped within 40 updates of the maximum of the smoothed validation curve, at most 4·10⁻⁵ nats per site below it. Stopping at Pearson 0.95 instead gave about 10⁻³ less, and training on to 6,000 updates about 9·10⁻³ less. The stop also adapts to the family: on the benchmark families it ended at training Pearson values between 0.918 and 0.968.
+On this run (one seed), the rule stopped 72 updates after the maximum of the smoothed validation curve, at 2·10⁻⁵ nats per site below it. Stopping at training Pearson 0.95 instead gave 0.024 less, and training on to 6,000 updates 0.008 less. The stop also adapts to the family: on the five benchmark families it ended at training Pearson values between 0.983 and 0.990.
 
-**Training past the plateau.** Continuing another RF00379 run (10 sweeps) from its validation stop at update 2,475 to 20,000 updates shows what a late stop costs. The training Pearson keeps creeping up (0.952 to 0.967) while the validation Pearson stays at about 0.80, so neither warns that anything is wrong. The validation log-likelihood, in contrast, falls steadily from −0.711 to −0.762 per site, and the mixing time of the model, measured as in `sample --strategy mcmc`, grows about sevenfold, from about 220 to 1,650 sweeps. The longer-trained model is worse on held-out sequences and much more expensive to sample.
+**Training past the plateau.** Continuing the RF00379 run (10 sweeps) from its validation stop at update 2,816 to 20,000 updates shows what a late stop costs. The training Pearson keeps creeping up (0.983 to 0.992) while the validation Pearson stays at about 0.82, so neither warns that anything is wrong. The validation log-likelihood, in contrast, falls steadily from −0.713 to −0.758 per site, and the mixing time of the model, measured as in `sample --strategy mcmc`, grows about fivefold, from about 330 to 1,500 sweeps. The longer-trained model is worse on held-out sequences and much more expensive to sample.
 
 [![RF00379 trained past the validation plateau](../figures/benchmarks/rf00379_overtraining.png){ width="660" }](../figures/benchmarks/rf00379_overtraining.png)
 
-*RF00379, 10 sweeps, resumed from its validation stop without validation stop up to 20,000 updates. Top: training and validation log-likelihood per site. Middle: training and validation Pearson. Bottom: mixing time of the models stored along the run, mean and standard deviation over three sets of starting sequences. Dashed: the validation stop; dotted: the best validation log-likelihood.*
+*RF00379, 10 sweeps, low-rank anchor, resumed from its validation stop without validation stop up to 20,000 updates. Top: training and validation log-likelihood per site. Middle: training and validation Pearson. Bottom: mixing time of the models stored along the run, mean and standard deviation over three sets of starting sequences. Dashed: the validation stop; dotted: the best validation log-likelihood.*
 
 [![RF00379: validation log-likelihood against mixing time](../figures/benchmarks/rf00379_overtraining_tradeoff.png){ width="560" }](../figures/benchmarks/rf00379_overtraining_tradeoff.png)
 
@@ -162,41 +162,35 @@ A Pearson target chosen in advance cannot tell where this turning point lies: it
 
 ## Reading the training plots
 
-The figures produced by `plot-training-log` for an RF00379 PTT run. Read them together: a rising fit curve alone does not show that the chains kept up.
+The figures are produced by `plot-training-log`. They show two bmDCA PTT runs of the [benchmarks](benchmarks.md) with the default settings (low-rank anchor, 10 sweeps, 10,240 chains, validation stop). On the left, RF00379 (L = 136), where everything goes smoothly. On the right, bkace (L = 272), where the trust region and the lag pause of the optimizer come into play. The final bkace model is nevertheless good: PTT sampling converges and the model keeps the data as its equilibrium ([benchmarks](benchmarks.md)). The irregularities belong to the monitored metrics, and a run with `--nsweeps 100` makes them look more like those of RF00379. Read the plots together: a rising fit curve alone does not show that the chains kept up.
 
-![RF00379 training and validation Pearson](../figures/rf00379/training/training_pearson.png){ width="600" }
+![Training and validation Pearson, RF00379 and bkace](../figures/training/training_pearson.png){ width="1040" }
 
-**Pearson.** The training curve rises toward the target (dashed). The validation curve is lower and levels off earlier; the gap is set by the size and diversity of the held-out set, not only by the model. Sudden drops after a recovery are rolled-back updates. Regular dips that coincide with reservoir refreshes are normal at 10 sweeps (see the bkace figure below).
+**Pearson.** The training curve rises toward its final value (0.983 for RF00379, 0.987 for bkace) and crosses 0.9 after 312 and 113 updates. The validation curve is lower and levels off earlier, at the dashed line: the Pearson correlation between the connected correlations of the validation and of the training data, which limits what the model can reach on held-out data. That level is set by the size and diversity of the held-out set, not by the model. On bkace, the curves dip sharply after each of the later reservoir refreshes (updates 470, 745, 1,142, 1,709, 2,462 and 3,478) and recover within 100–150 updates, while the update size is capped ([trust region](#the-adaptive-optimizer), below). Sudden drops after a recovery would be rolled-back updates.
 
-![RF00379 training and validation log-likelihood](../figures/rf00379/training/training_loglikelihood.png){ width="600" }
+![Training and validation log-likelihood, RF00379 and bkace](../figures/training/training_loglikelihood.png){ width="1040" }
 
-**Log-likelihood per site.** Higher is better. The training likelihood keeps rising; the validation likelihood flattens and eventually declines, which is where the validation stop acts. Single-update spikes of up to 0.01 at ladder changes are noise of the \(\log Z\) estimate. A validation curve that falls over hundreds of updates means overfitting. Absolute likelihoods depend on the family (alphabet size, conservation, gap content), so compare curves within one family only.
+**Log-likelihood per site.** Higher is better. The training likelihood keeps rising. On RF00379 the validation likelihood flattens at −0.713 and the validation stop acts there; on bkace it still rises slowly when the stop fires (−1.022 at update 3,650). Single-update spikes of up to 0.01 at ladder changes are noise of the \(\log Z\) estimate. A validation curve that falls over hundreds of updates means overfitting. The thin vertical line on bkace marks the lag pause (update 473). Absolute likelihoods depend on the family (alphabet size, conservation, gap content), so compare curves within one family only.
 
-![RF00379 ladder size](../figures/rf00379/training/training_ladder.png){ width="600" }
+![PTT ladder size, RF00379 and bkace](../figures/training/training_ladder.png){ width="1040" }
 
-**Ladder.** The active-replica count oscillates between 2 and 3 as snapshots are inserted and the ladder compressed; it does not grow. The count of flagged models, which form the sampling ladder, rises in steps. A long sampling ladder makes PTT sampling slower: bmDCA runs on the benchmark families saved 7–15 models, edgeDCA runs up to 47.
+**Ladder.** The active-replica count oscillates between 2 and 3 as snapshots are inserted and the ladder compressed; it does not grow. The count of models kept for the sampling ladder (the exact profile, the flagged models and the current one) rises in steps: 6 for RF00379 and 12 for bkace. A long sampling ladder makes PTT sampling slower: the bmDCA runs on the five benchmark families saved 6–14 models, edgeDCA runs up to 47.
 
-![RF00379 swap acceptance](../figures/rf00379/training/training_acceptance.png){ width="600" }
+![Smallest swap acceptance, RF00379 and bkace](../figures/training/training_acceptance.png){ width="1040" }
 
-**Smallest swap acceptance.** A saw-tooth between about 0.25 (snapshot insertion) and 0.5–0.9 (just after it) is healthy. Long stretches pinned at 0.25 mean the ladder is inserting snapshots as fast as it can, typical at 10 sweeps on large families. Values below 0.1 trigger a mixing check.
+**Smallest swap acceptance.** On RF00379, a saw-tooth between 0.25 (snapshot insertion) and about 0.5 (just after it) is healthy. On bkace the saw-tooth is short at first, and from update ~750 the acceptance stays pinned at about 0.26: the ladder inserts snapshots as fast as it can, typical at 10 sweeps on large families. Values below 0.1 trigger a mixing check.
 
-![RF00379 learning rates](../figures/rf00379/training/training_learning_rates.png){ width="600" }
+![Learning rates, RF00379 and bkace](../figures/training/training_learning_rates.png){ width="1040" }
 
-**Learning rates.** Both rates stay at `--lr` while the trust region does not bind, and fall below it when it binds. With `--no-centered-gradient`, the field rate often drops to its floor (10⁻¹⁴) instead ([why](#centred-updates)). Rates below `--lr` point to a learning rate that is too large only together with mixing failures or recoveries. Halved rates after a recovery persist. A trust region that does not bind is no reason to raise `--lr`: with centred updates, `--lr 0.1` gave a slightly worse model on RF00023, and on β-lactamase a slightly better one that PTT could no longer sample to equilibrium.
+**Learning rates.** Both rates stay at `--lr` while the trust region does not bind (RF00379, all along), and fall below it when it binds. On bkace this happens in six episodes of 100–150 updates, each starting right after a reservoir refresh. The coupling rate falls further than the field rate (50-update means down to about 0.004 and 0.0085) and sits at its floor (10⁻¹⁴) in 248 updates, in which only the fields move. With `--no-centered-gradient`, the field rate often drops to its floor instead ([why](#centred-updates)). Rates below `--lr` point to a learning rate that is too large only together with mixing failures or recoveries. Halved rates after a recovery persist.
 
-![RF00379 predicted KL](../figures/rf00379/training/training_kl.png){ width="600" }
+![Predicted KL per update, RF00379 and bkace](../figures/training/training_kl.png){ width="1040" }
 
-**Predicted KL.** How far each update moves the model, according to the optimizer. A median well below the trust radius is typical; values pinned at 0.01 mean the steps are capped.
+**Predicted KL.** How far each update moves the model, according to the optimizer. On RF00379 it is about \(10^{-5}\), a thousand times below the trust radius. On bkace it is about 0.001 between episodes and pinned at the radius (0.01) in the six episodes above: 24% of the updates have their steps capped.
 
-![RF00379 chain lag](../figures/rf00379/training/training_lag.png){ width="600" }
+![Lag of the chains, RF00379 and bkace](../figures/training/training_lag.png){ width="1040" }
 
-**Lag.** Below about 0.05 most of the time on healthy runs. Peaks approaching the dashed tolerance (0.25) trigger a pause; a run with repeated pauses deserves a look at [F2](diagnostics.md#f2-the-chains-fall-behind-a-forming-mode).
-
-### A larger family: what 10 and 100 sweeps look like
-
-[![bkace with 10 and 100 local sweeps](../figures/benchmarks/bkace_nsweeps.png){ width="1040" }](../figures/benchmarks/bkace_nsweeps.png)
-
-*bkace (L = 272), bmDCA PTT with 10 (blue) and 100 (red) local sweeps per round; the 100-sweep run stopped at a 10-hour cap. At 10 sweeps, the Pearson and slope curves dip sharply at every reservoir refresh (updates 2,108, 3,448, 5,427, 8,084, 11,565), the smallest acceptance is pinned at the 0.25 target from update ~2,000, and the lag reaches 0.2 twice, triggering two pauses. At 100 sweeps the optimization is smoother: half the update-to-update noise, a regular acceptance saw-tooth, lag below 0.06 and no pause, and a higher likelihood at equal update count. But each update costs 6× more, so 10 sweeps reaches a given validation likelihood sooner (bottom right).*
+**Lag.** On RF00379 it stays at about 0.001. On bkace it is below 0.03 most of the time (median 0.007) and peaks after each reservoir refresh, at 0.11–0.16 for five of them. The first peak, at update 473, crossed the tolerance (dashed, 0.25): the lag was 0.32 and a pause inserted one snapshot, after which it was 0.10, with no extra rounds. A run with repeated pauses deserves a look at [F2](diagnostics.md#f2-the-chains-fall-behind-a-forming-mode).
 
 ## Outputs and logs
 
@@ -213,7 +207,7 @@ One row per update. Columns present depend on the strategy and model.
 | `pearson_val`, `slope_val` | The same against the validation data |
 | `ll_train`, `ll_val` | Log-likelihood per site (PTT) |
 | `entropy`, `logz` | Model entropy and \(\log Z\), nats per sequence (PTT, forward bridge) |
-| `replicas`, `models` | Active rungs; flagged models kept for sampling (PTT) |
+| `replicas`, `models` | Active rungs; models of the sampling ladder: the profile, the flagged models and the current one (PTT) |
 | `acceptance_min` | Smallest swap acceptance between neighbouring rungs (PTT) |
 | `lr_bias`, `lr_coupling` | Field and coupling learning rates (PTT) |
 | `kl` | Predicted KL of the update (adaptive optimizer) |
