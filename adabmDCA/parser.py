@@ -368,14 +368,14 @@ def add_args_contacts(parser: argparse.ArgumentParser) -> argparse.ArgumentParse
         "--path_params",
         type=str,
         default=None,
-        help="(Defaults to None). Path to the file containing the parameters of DCA model to use for contact prediction. If None, the mean-field approximation is used.",
+        help="(Defaults to None). Path to the file containing the parameters of DCA model to use for contact prediction. If None, a model is inferred from --data with --method.",
     )
     parser.add_argument(
         "-d",
         "--data",
         type=str,
         default=None,
-        help="(Defaults to None). Path to the file containing the data. Used for the mean-field approximation only.",
+        help="(Defaults to None). Alignment to infer the couplings from when no model is given (see --method).",
     )
     parser.add_argument(
         "-l",
@@ -395,6 +395,32 @@ def add_args_contacts(parser: argparse.ArgumentParser) -> argparse.ArgumentParse
         type=float,
         default=0.5,
         help="(Defaults to 0.5). Pseudocount used to regularize the empirical frequencies in the mean-field approximation.",
+    )
+    parser.add_argument(
+        "--method",
+        choices=("plm", "mf"),
+        default="plm",
+        help=("(Defaults to plm). Without a model: how to infer the couplings from --data. 'plm' maximizes the "
+              "pseudo-likelihood (plmDCA, also known as GREMLIN), 'mf' uses the mean-field approximation (faster, "
+              "less accurate)."),
+    )
+    parser.add_argument(
+        "--plm-lambda-single",
+        type=float,
+        default=0.01,
+        help="(Defaults to 0.01). plmDCA: L2 regularization of the fields.",
+    )
+    parser.add_argument(
+        "--plm-lambda-pair",
+        type=float,
+        default=0.2,
+        help="(Defaults to 0.2). plmDCA: L2 regularization of the couplings, multiplied by L - 1.",
+    )
+    parser.add_argument(
+        "--plm-max-iterations",
+        type=int,
+        default=200,
+        help="(Defaults to 200). plmDCA: maximum L-BFGS iterations.",
     )
     parser.add_argument(
         "--device",
