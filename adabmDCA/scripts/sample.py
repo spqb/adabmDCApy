@@ -239,7 +239,8 @@ def _ptt_summary(diagnostics: dict) -> dict:
         summary = {"mixing status": mixing["status"],
                    "tau_int (rounds)": "unresolved" if mixing["tau_int"] is None else f"{mixing['tau_int']:.3f}",
                    "tau_exp (rounds)": "unresolved" if mixing["tau_exp"] is None else f"{mixing['tau_exp']:.3f}"}
-    summary["final Pearson"] = f"{diagnostics['final_pearson']:.6f}"
+    if diagnostics.get("final_pearson") is not None:
+        summary["final Pearson"] = f"{diagnostics['final_pearson']:.6f}"
     health = diagnostics.get("ladder_health")
     if health and health["pairs"]:
         pairs = health["pairs"]

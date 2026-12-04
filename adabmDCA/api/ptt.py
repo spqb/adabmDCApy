@@ -116,6 +116,13 @@ def sample_ptt_sequences(
     ladder is the training ladder (see ``PTTSampler.prepare_sampling_ladder``).
     With ``return_full_ladder``, every rung's chains are kept at the same
     rounds as the endpoint batches, in the result's ``ladder_samples``.
+
+    ``reference_fasta`` is optional: population renewal does not use data. It
+    gives the Pearson and slope of the samples against the data, the
+    log-likelihood of the data under every model of the ladder and, with
+    ``collect_diagnostics``, the comparisons behind the plots. Without it the
+    samples, their energies, log Z and the ladder health are still returned,
+    and these statistics are left out (``None``).
     """
     from adabmDCA.api.results import SamplingProgress
     from adabmDCA.api.sampling import (
@@ -146,8 +153,9 @@ def sample_ptt_sequences(
         raise InputValidationError("PTT renewal tolerance must be between 0 and 1.")
     if pseudocount is not None and not 0.0 <= pseudocount <= 1.0:
         raise InputValidationError("pseudocount must be between 0 and 1.")
-    if reference_fasta is None:
-        raise InputValidationError("PTT sampling requires reference_fasta (--data) for ladder log-likelihoods.")
+    if reference_fasta is None and collect_diagnostics:
+        raise InputValidationError(
+            "collect_diagnostics=True (CLI: --plot-sampling-logs) requires reference_fasta (--data).")
     if test_fasta is not None and not collect_diagnostics:
         raise InputValidationError("test_fasta is used only with collect_diagnostics=True (CLI: --plot-sampling-logs).")
     backend = load_ptt_backend(source, device=device, seed=seed, alphabet=alphabet)
@@ -162,7 +170,7 @@ def sample_ptt_sequences(
         backend.set_coupling_dtype(torch.bfloat16)
     elif dtype is not None and dtype != str(backend.models[0]["bias"].dtype).removeprefix("torch."):
         raise InputValidationError("PTT generation uses the archived precision, optionally with BF16 couplings.")
-    dataset = DatasetDCA.from_alignment(
+    dataset = None if reference_fasta is None else DatasetDCA.from_alignment(
         reference_fasta, weights=weights_path,
         load_config=AlignmentLoadConfig(alphabet=backend.tokens, invalid_sequences="drop",
                                         remove_duplicates=True, expected_length=backend.models[-1]["bias"].shape[0]),
@@ -234,13 +242,15 @@ def sample_ptt_sequences(
     # Compare the endpoint samples with the weighted natural alignment.  The
     # generated chains have uniform statistical weight, as in standard
     # sampling diagnostics.
-    effective_pseudocount = pseudocount
-    if effective_pseudocount is None:
-        effective_pseudocount = 1.0 / dataset.weights.sum().item()
-    fi, fij = dataset.get_frequencies(pseudocount=effective_pseudocount)
-    pi = get_freq_single_point(data=samples, weights=None, pseudo_count=0.0)
-    pij = get_freq_two_points(data=samples, weights=None, pseudo_count=0.0)
-    final_pearson, final_slope = get_correlation_two_points(fi=fi, pi=pi, fij=fij, pij=pij)
+    final_pearson = final_slope = None
+    if dataset is not None:
+        effective_pseudocount = pseudocount
+        if effective_pseudocount is None:
+            effective_pseudocount = 1.0 / dataset.weights.sum().item()
+        fi, fij = dataset.get_frequencies(pseudocount=effective_pseudocount)
+        pi = get_freq_single_point(data=samples, weights=None, pseudo_count=0.0)
+        pij = get_freq_two_points(data=samples, weights=None, pseudo_count=0.0)
+        final_pearson, final_slope = get_correlation_two_points(fi=fi, pi=pi, fij=fij, pij=pij)
 
     cij_reference = cij_generated = None
     fi_reference = fi_generated = three_point = None
@@ -279,7 +289,7 @@ def sample_ptt_sequences(
                                                    privet_window=privet_window)
 
     report("ladder_statistics", 0, len(backend.models))
-    rows = backend.ladder_statistics(dataset.data, dataset.weights)
+    rows = backend.ladder_statistics(*((None, None) if dataset is None else (dataset.data, dataset.weights)))
     flagged = {p["step"] for p in backend.ptt_checkpoints}
     for row, step in zip(rows, backend.sampling_steps):
         row["training_step"] = step
@@ -368,12 +378,14 @@ def sample_ptt_sequences(
         mixing_history={**mixing_history, "equilibration_rounds": [0], "spacing_rounds": [spacing],
                         "local_sweeps_per_round": [local_sweeps]},
         sampling_history={"exchange_rounds": [backend.rounds],
-                          "pearson": [final_pearson], "slope": [final_slope]},
+                          **({} if final_pearson is None
+                             else {"pearson": [final_pearson], "slope": [final_slope]})},
         ptt_diagnostics={**mixing_diagnostics, "mixing_method": mixing_method, "converged": converged,
                          "local_kernel": local_kernel or backend.local_sampler,
                          "mixing_round_budget": max_rounds,
                          "time_unit": "exchange_rounds", "equilibration_rounds": 0,
-                         "spacing_rounds": spacing, "likelihood_basis": "weighted_reference_data",
+                         "spacing_rounds": spacing,
+                         "likelihood_basis": None if dataset is None else "weighted_reference_data",
                          "retained_models": len(rows), "historical_models": backend.total_models,
                          "selected_updates": backend.sampling_steps,
                          "reservoir_anchor": backend.reservoir is not None,

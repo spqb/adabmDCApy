@@ -499,7 +499,8 @@ def sample_sequences(
             chains). The starting chains are recorded at sweep 0 and the last sweep
             is always recorded.
         reference_fasta: Natural alignment used to measure mixing and to compare
-            the generated statistics; required for PTT and for ``collect_diagnostics``.
+            the generated statistics; required for ``collect_diagnostics``. PTT
+            samples without it, but then without these statistics.
         weights_path: Optional weights of the reference sequences.
         test_fasta: Optional held-out alignment (e.g. the validation split). With
             ``collect_diagnostics``, nearest-neighbour distances from it to the
