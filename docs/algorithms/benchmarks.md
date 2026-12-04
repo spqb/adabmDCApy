@@ -40,7 +40,7 @@ With the default `low-rank` anchor (rank 2):
 - **Held-out likelihood:** equal on the two RNA families and on LBD; PTT is higher by 0.03–0.04 nats per site on beta_lactamase and bkace.
 - **PTT sampling of the PTT models converges on every family**, in 0.5 min (RF00379) to 49 min (beta_lactamase); see [PTT with different anchors](#ptt-with-different-anchors) for the rounds.
 
-None of these numbers says whether the data are the model's equilibrium: a PCD model's training Pearson is measured on its own persistent chains. Plain MCMC at its defaults (2,048 chains from the profile, at most 5,000 sweeps) cannot settle it either: in the runs with the `tree-low-rank` anchor, on every family and with both models, it did not reach its mixing time, and its samples stayed well below the training Pearson (0.92–0.93 on the RNA families and beta_lactamase, 0.59–0.79 on bkace and LBD). The models have to be checked from configurations that are already at equilibrium.
+None of these numbers says whether the data are the model's equilibrium: a PCD model's training Pearson is measured on its own persistent chains. On the most clustered datasets (bkace and LBD), plain MCMC does not converge in a reasonable time, so the equilibrium cannot be assessed by sampling from scratch. The models have to be checked from configurations that are already at equilibrium.
 
 ## Equilibrium of the trained models
 
