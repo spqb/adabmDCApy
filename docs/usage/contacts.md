@@ -3,7 +3,8 @@
 Rank pairs of alignment positions by the strength of their couplings:
 
 ```bash
-adabmDCA contacts -p model/params.dat.gz -o contacts
+adabmDCA contacts -p model/params.dat.gz -o contacts      # from a trained model
+adabmDCA contacts -d family.fasta -o contacts             # from the alignment, by pseudo-likelihood (plmDCA)
 ```
 
 Positions in contact in the three-dimensional structure tend to co-evolve, and a Potts model captures this as strong direct couplings, separated from the indirect correlations that propagate through chains of contacts. The score of a pair is the Frobenius norm of its coupling block, corrected for the background of each position (average product correction, APC).
@@ -13,11 +14,14 @@ Positions in contact in the three-dimensional structure tend to co-evolve, and a
 | Option | Meaning |
 | --- | --- |
 | `-p`, `--path_params` | `params.dat(.gz)` or `ptt.h5` |
-| `-d`, `--data` | Without `-p`: compute scores from the alignment with the fast mean-field approximation instead of a trained model |
+| `-d`, `--data` | Without `-p`: infer the couplings from the alignment (reweighted at 80 % identity) instead of using a trained model |
+| `--method` | With `-d`: `plm` (default), pseudo-likelihood maximization, also known as plmDCA or GREMLIN; `mf`, the mean-field approximation |
+| `--plm-lambda-single`, `--plm-lambda-pair` | plmDCA regularization of fields (0.01) and couplings (0.2, multiplied by \(L-1\)), as in CCMpred |
+| `--plm-max-iterations` | plmDCA: L-BFGS iterations at most (200) |
 | `--pseudocount` | Mean-field regularization (default 0.5) |
 | `-o`, `-l` | Output folder and optional file prefix |
 
-The mean-field route needs no training and is useful as a quick baseline; models trained by maximum likelihood (`bmDCA`) usually give better contact predictions.
+From an alignment, **plmDCA** fits a Potts model by maximizing the pseudo-likelihood: the probability of each residue given the rest of its sequence, which needs no sampling. It is the standard method for contact prediction and takes about a minute on a GPU for a protein domain of 100 positions and 40,000 sequences. The mean-field approximation inverts the covariance matrix instead: faster, but less accurate. A bmDCA model trained to reproduce the statistics of the data is a generative model, and its couplings predict contacts about as well as plmDCA's or better at the top of the list, but it takes training.
 
 ## Outputs
 

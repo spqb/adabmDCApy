@@ -162,7 +162,8 @@ Scans every single substitution (gap included) of the **first** sequence of `-d`
 
 ```bash
 adabmDCA contacts -p model/params.dat.gz -o contacts      # from a trained model
-adabmDCA contacts -d family.fasta -o contacts_mf          # mean-field, no training needed
+adabmDCA contacts -d family.fasta -o contacts_plm         # plmDCA (pseudo-likelihood), no training needed
+adabmDCA contacts -d family.fasta --method mf -o contacts_mf   # mean field, faster, less accurate
 ```
 
 Writes `contact_map.csv` (`position_i, position_j, score` for every pair, diagonal included with score 0), `contact_map.txt` (headerless, older format), `contact_map.npy` (L×L symmetric matrix), `contact_map.json`, `contact_map.png`. Scores are APC-corrected Frobenius norms in the zero-sum gauge, gaps excluded. Sparse models give exactly 0 to inactive pairs. To rank: drop `position_i >= position_j`, drop |i−j| ≤ 4 for proteins, sort by score.
