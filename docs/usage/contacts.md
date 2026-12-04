@@ -13,13 +13,17 @@ Positions in contact in the three-dimensional structure tend to co-evolve, and a
 
 | Option | Meaning |
 | --- | --- |
-| `-p`, `--path_params` | `params.dat(.gz)` or `ptt.h5` |
-| `-d`, `--data` | Without `-p`: infer the couplings from the alignment (reweighted at 80 % identity) instead of using a trained model |
+| `-p`, `--path_params` | `params.dat(.gz)` or `ptt.h5`. If both `-p` and `-d` are given, the model is used and `-d` is ignored |
+| `-d`, `--data` | Without `-p`: infer the couplings from the alignment instead of using a trained model (duplicate sequences are removed, sequences with unknown symbols are dropped, and the rest is reweighted at 80 % identity) |
 | `--method` | With `-d`: `plm` (default), pseudo-likelihood maximization, also known as plmDCA or GREMLIN; `mf`, the mean-field approximation |
 | `--plm-lambda-single`, `--plm-lambda-pair` | plmDCA regularization of fields (0.01) and couplings (0.2, multiplied by \(L-1\)), as in CCMpred |
 | `--plm-max-iterations` | plmDCA: L-BFGS iterations at most (200) |
-| `--pseudocount` | Mean-field regularization (default 0.5) |
-| `-o`, `-l` | Output folder and optional file prefix |
+| `--pseudocount` | Mean-field regularization, between 0 and 1 (default 0.5) |
+| `-o`, `--output` | Output folder |
+| `-l`, `--label` | Optional prefix: files are named `<label>_contact_map.*` |
+| `--alphabet`, `--device`, `--dtype` | As usual. The alphabet must contain the gap `-` |
+
+One of `-p` and `-d` is required.
 
 From an alignment, **plmDCA** fits a Potts model by maximizing the pseudo-likelihood: the probability of each residue given the rest of its sequence, which needs no sampling. It is the standard method for contact prediction and takes about a minute on a GPU for a protein domain of 100 positions and 40,000 sequences. The mean-field approximation inverts the covariance matrix instead: faster, but less accurate. A bmDCA model trained to reproduce the statistics of the data is a generative model, and its couplings also predict contacts, but it takes training and was not more accurate: on the response-regulator receiver domain (PF00072, 40,000 sequences, contacts of CheY within 8 Å, \(|i-j|>4\)), the fraction of true contacts among the top \(L\) pairs was 0.95 for plmDCA, 0.93 for bmDCA trained with PTT (1 h 40 min) and 0.85 for mean field.
 
@@ -27,11 +31,13 @@ From an alignment, **plmDCA** fits a Potts model by maximizing the pseudo-likeli
 
 | File | Content |
 | --- | --- |
-| `contact_map.csv` | Columns `position_i`, `position_j`, `score` for every pair |
+| `contact_map.csv` | Columns `position_i`, `position_j`, `score`, one row per matrix entry: \(L^2\) rows, with both \((i,j)\) and \((j,i)\) and the diagonal |
 | `contact_map.txt` | The same, headerless (format of earlier versions) |
 | `contact_map.npy` | The full symmetric \(L\times L\) score matrix, zero on the diagonal |
-| `contact_map.json` | Method and model metadata |
+| `contact_map.json` | The score matrix, the method (`model` or `mean_field`), the alphabet and the model metadata |
 | `contact_map.png` | The score matrix as an image |
+
+With `-l`, every file name gets the `<label>_` prefix.
 
 Positions are **zero-based alignment columns**.
 
@@ -43,7 +49,7 @@ Positions are **zero-based alignment columns**.
 
 - Scores **rank** pairs; they are not probabilities. The usual way to use them is to take the top \(L\) or \(L/2\) pairs, excluding pairs closer than a few positions along the sequence (\(|i-j| \le 4\) for proteins), which are trivially correlated.
 - Gaps are excluded from the norm, and the couplings are first moved to the zero-sum gauge, so the score does not depend on how the model split its parameters between fields and couplings.
-- Sparse models (`eaDCA`, `edgeDCA`, `edDCA`) give a score of exactly zero to pairs without couplings; their non-zero pairs are a candidate contact list by construction.
+- Sparse models (`eaDCA`, `edgeDCA`, `edDCA`) have a coupling norm of exactly zero for pairs without couplings. After the APC these pairs get a score that is zero or slightly negative, so the pairs with positive scores are the candidate contacts.
 - Alignment positions must be mapped to residue numbers of a structure before comparing with a contact map.
 
 ## In Python
@@ -52,9 +58,9 @@ Positions are **zero-based alignment columns**.
 from adabmDCA import load_model, predict_contacts
 
 model = load_model("model/params.dat.gz", alphabet="rna")
-contacts = predict_contacts(model=model)
+contacts = predict_contacts(model=model)                  # or predict_contacts(fasta_path="msa.fasta") for mean-field
 pairs = contacts.to_long_dataframe()                     # position_i, position_j, score
-top = pairs[pairs.position_j - pairs.position_i > 4].nlargest(136, "score")
+top = pairs[pairs.position_j - pairs.position_i > 4].nlargest(136, "score")   # one row per pair
 ```
 
 Definition: [contact scores](../quantities/derived.md#contact-scores).

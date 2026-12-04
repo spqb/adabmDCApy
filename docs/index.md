@@ -31,7 +31,7 @@ A Potts model is only as good as the Monte Carlo chains used to train and sample
 
 **Parallel Trajectory Tempering (PTT)**, the default for `train`, `sample` and `entropy`, addresses this. It keeps a ladder of models saved along the training trajectory, from an independent-site profile that can be sampled exactly up to the current model, and lets configurations travel along it. Fresh, independent configurations keep entering at the bottom and reach the top. The same ladder gives the log-partition function, hence normalized likelihoods and the entropy, at no extra cost. The method is described in [Béreux et al. (2026)](https://arxiv.org/abs/2607.27077).
 
-The older **persistent contrastive divergence (PCD)** strategy, selected with `--strategy pcd`, is several times faster and is sufficient for families without strong cluster structure. On six benchmark families, PCD and PTT models reached the same held-out likelihood on the three easier ones. Even there, resampling revealed that the PCD model of one of them had been trained out of equilibrium. On the three large protein families, only PTT produced samples that could be shown to be at equilibrium (see [Benchmarks](algorithms/benchmarks.md)).
+The older **persistent contrastive divergence (PCD)** strategy, selected with `--strategy pcd`, is several times faster and is sufficient for families without strong cluster structure. On five benchmark families, PCD trained 6–12× faster than PTT and reached the same held-out likelihood on three of them. Yet in a long equilibrium test four of the five PCD models drifted away from the data, while every PTT model kept it (see [Benchmarks](algorithms/benchmarks.md)).
 
 ## Where to go
 

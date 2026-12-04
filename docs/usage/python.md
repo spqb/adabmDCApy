@@ -38,6 +38,8 @@ model = load_model("model/ptt.h5")                         # final model of an a
 print(model)                                               # DCAModel(L=..., q=..., tokens=..., device=...)
 ```
 
+`inspect_model("model/params.dat.gz")` describes a model (length, alphabet, device, precision) without keeping it loaded.
+
 A `DCAModel` keeps the parameters on the chosen device and offers:
 
 ```python
@@ -63,7 +65,7 @@ result = train_model(
 result.stop_reason, result.converged                       # 'validation_plateau', True
 result.gradient_steps, result.sweeps
 result.partition_estimate                                  # log Z of the final model and its provenance
-history = result.history_dataframe()                       # same columns as history.csv
+history = result.history_dataframe()                       # the history table (column names: see below)
 model = result.model                                       # a DCAModel
 ```
 
@@ -130,7 +132,20 @@ except OperationCancelledError:
     print("stopped after one hour; the files written so far are in model/")
 ```
 
-`metrics` holds the same quantities as `history.csv`, under the names `Pearson`, `Pearson_val`, `Slope`, `LL_train`, `LL_val`, `Entropy`, `logZ`, `ptt_replicas`, `ptt_acceptance`, `bias_learning_rate`, `coupling_learning_rate`, `ptt_predicted_kl`, `ptt_lag_drift` and `ptt_lag_drift_tail`. Quantities not yet available, such as the lag in the first updates, are absent.
+`metrics` holds the same quantities as `history.csv`, under the names `Pearson`, `Pearson_val`, `Slope`, `LL_train`, `LL_val`, `Entropy`, `logZ`, `ptt_replicas`, `ptt_acceptance`, `bias_learning_rate`, `coupling_learning_rate`, `ptt_predicted_kl`, `ptt_lag_drift` and `ptt_lag_drift_tail`. Quantities not yet available, such as the lag in the first updates, are absent. `result.history_dataframe()` uses these names too (`Epochs`, `Pearson`, …), while the file `history.csv` uses lower-case ones (`step`, `pearson`, …).
+
+### Diagnose and plot a run
+
+```python
+from adabmDCA import diagnose_run
+from adabmDCA.training.plot import plot_training_history
+
+report = diagnose_run("model", label="rf00379", sampling_json="check/sampling.json")
+print(report["verdict"], [finding["message"] for finding in report["findings"]])
+plots = plot_training_history("model/rf00379_history.csv", output_dir="model/plots")   # {panel: Path}
+```
+
+Both are described on their command pages: [`diagnose`](diagnose.md) and [`plot-training-log`](plot-training-log.md).
 
 ## Sample
 
@@ -149,6 +164,8 @@ result.local_lambda_fit                                    # slope, intercept, R
 result.save_bundle("samples")                              # FASTA, CSV, JSON, logs
 result.save_diagnostic_plots("samples")                    # the --plot-sampling-logs figures
 ```
+
+`generate_sequences(**same_arguments)` returns only the generated strings. Without `reference_fasta` PTT sampling still works, but the data comparison, the ladder log-likelihoods and the diagnostic plots that need the data are not produced.
 
 For plain MCMC, pass a `DCAModel` or a parameter file and leave `ptt=False`; `n_sweeps` then bounds the mixing-time measurement and `mixing_multiplier` (default 2) sets the generation length in mixing times.
 
@@ -188,11 +205,11 @@ fig = comparison.plot(components=(0, 1), labels=("Natural", "Designed"))
 ## Other workflows
 
 ```python
-from adabmDCA import (predict_contacts, scan_mutations, score_sequences,
-                      estimate_entropy, split_alignment, reintegrate_model)
+from adabmDCA import (preprocess_alignment, predict_contacts, scan_mutations, score_sequences,
+                      estimate_entropy, estimate_ptt_entropy, split_alignment, reintegrate_model)
 ```
 
-Each has a section on its command page: [contacts](contacts.md#in-python), [energies](energies.md#in-python), [mutations](dms.md#in-python), [entropy](entropy.md#in-python), [split](split-data.md#in-python), [reintegration](reintegrate.md#in-python).
+Each has a section on its command page: [preprocess](preprocess.md#in-python), [contacts](contacts.md#in-python), [energies](energies.md#in-python), [mutations](dms.md#in-python), [entropy](entropy.md#in-python) (including the entropy of a steered model), [split](split-data.md#in-python), [reintegration](reintegrate.md#in-python). `compute_energies` and `compute_contact_map` return only the NumPy array of `score_sequences` and `predict_contacts`.
 
 ## Results and files
 

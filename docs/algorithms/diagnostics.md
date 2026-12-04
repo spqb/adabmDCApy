@@ -123,8 +123,6 @@ def triage(run_dir, label=""):
 print(triage("model"))
 ```
 
-On a healthy protein run (cm_russ, `--nsweeps 100`): `validation_plateau`, no failed checks, no recoveries, smallest acceptance 0.25, largest tail lag 0.195, median KL 9·10⁻⁴. On a failed `--lr 0.1` run of the same family: no stop reason, 5 failed checks, 4 recoveries, field rate at the floor in 60% of the updates, median KL at the 0.01 cap.
-
 ## Failure catalogue
 
 ### F1. A narrow basin traps configurations
@@ -133,19 +131,11 @@ On a healthy protein run (cm_russ, `--nsweeps 100`): `validation_plateau`, no fa
 
 **Confirm.** The failed `ptt_mixing` event lists, for some rung, more `immobile` configurations than the renewal tolerance allows (20 of 2,000), with `blocking: true`. `PTTSampler.ladder_health()` on the archive shows a few percent of one rung's configurations with swap acceptance below 10⁻⁴ toward the rung below, while the link's *mean* acceptance looks normal.
 
-**Mechanism.** Configurations are only replaced at the bottom of the ladder, so to be renewed a configuration must travel down. The model has learned a deep, narrow basin; in cm_russ, a 26-sequence subfamily (1.5% of the weighted data) with a block of 12 gaps. Older models in the ladder give that basin almost no weight, so a configuration inside it practically never swaps down. It can only leave by local moves, which took about 3·10⁵ sweeps per chain there. A renewal phase gives each chain at most 20,000 rounds × 10 sweeps = 2·10⁵, so renewal fails. Because the chains cannot follow the basin as it forms, the gradient also over-deepens it (F6).
+**Mechanism.** Configurations are only replaced at the bottom of the ladder, so to be renewed a configuration must travel down. The model has learned a deep, narrow basin, for example a small subfamily with a block of gaps. Older models in the ladder give that basin almost no weight, so a configuration inside it practically never swaps down. It can only leave by local moves, which can take hundreds of thousands of sweeps per chain. A renewal phase gives each chain at most 20,000 rounds × 10 sweeps = 2·10⁵, so renewal fails. Because the chains cannot follow the basin as it forms, the gradient also over-deepens it (F6).
 
 **Fix.** Restart training from scratch with 10× more local sweeps per round: `--nsweeps 100`. The chains then follow the basin as it forms, and reservoir collections stay short.
 
-**Do not** resume the failed archive with more sweeps: its model already holds the basin. On the cm_russ state at the stall, a reservoir collection at 100 sweeps still failed, and the immobile configurations grew from 60 to 145. **Do not** rely on recovery: halving the learning rate rebuilds the same ladder and the failure recurs.
-
-**Evidence** (cm_russ, L = 96, 901 training sequences):
-
-| Setting | Outcome |
-| --- | --- |
-| `--nsweeps 10`, `--lr 0.01` | Basin forms around updates 775–830; stalls at update 907 in a reservoir refresh. Reproduced three times |
-| `--nsweeps 100` | Completes at the validation plateau after 2,534 updates. Best validation log-likelihood −1.487 per site (−1.541 at the stall above). Training Pearson 0.918; PTT sampling of the final model 0.930 |
-| `--lr 0.1` | Fails earlier: rolled back to update 97 twice, aborts after 3 recoveries at update 256 |
+**Do not** resume the failed archive with more sweeps: its model already holds the basin. **Do not** rely on recovery: halving the learning rate rebuilds the same ladder and the failure recurs.
 
 ### F2. The chains fall behind a forming mode
 
@@ -157,7 +147,7 @@ On a healthy protein run (cm_russ, `--nsweeps 100`): `validation_plateau`, no fa
 
 **Fix.** Usually none: the pause is the fix. One pause followed by normal training is a handled event. Pauses followed by `reservoir refresh failed, pause discarded`, or repeated pauses, mean the mode is too narrow for the linear-response estimate: treat it as F1.
 
-**Evidence.** On a 307-residue enzyme family, the pause turned a model that over-weighted a subfamily more than twofold (equilibrium Pearson 0.896) into one that matched the data (0.947), at 7% extra cost ([case study](training.md#the-adaptive-optimizer)). On β-lactamase and bkace it never fired. On cm_russ at 10 sweeps it fired only at the stall, too late: for modes that fill by rare transitions, the linear-response lag underestimates the distance from equilibrium.
+**Evidence.** On a 307-residue enzyme family, the pause turned a model that over-weighted a subfamily more than twofold (equilibrium Pearson 0.896) into one that matched the data (0.947), at 7% extra cost ([case study](training.md#the-adaptive-optimizer)). On β-lactamase and bkace it never fired. For modes that fill by rare transitions, the linear-response lag underestimates the distance from equilibrium, and the pause may fire too late.
 
 ### F3. A ladder link is too wide
 
@@ -167,7 +157,7 @@ On a healthy protein run (cm_russ, `--nsweeps 100`): `validation_plateau`, no fa
 
 **Fix.** A smaller `--lr`, which spaces snapshots more closely, or a larger `--ptt-target-acceptance` (e.g. 0.35), which inserts them earlier. Both cost more updates or rungs.
 
-**Caveat.** On the cm_russ `--lr 0.1` failure, the bottom link's mean acceptance was low (0.052), but the cause was F1: 23% of the configurations above it had acceptance below 10⁻³. Check for immobile configurations before concluding F3.
+**Caveat.** A link's mean acceptance can be low because of F1 rather than F3: a fraction of immobile configurations with acceptance near zero pulls it down. Check for immobile configurations before concluding F3.
 
 ### F4. The replicas relax too slowly
 
@@ -196,9 +186,9 @@ A pinned `kl` alone is not a symptom, nor is the field rate at its floor with `-
 1. **Sample the finished model independently** and compare its Pearson with the training value at equal sample size. Healthy runs lose 0.003–0.007; the enzyme model above fell from 0.950 to 0.896.
 2. **Read the ladder health** of that sampling: amber or red trapped-configuration bars, whose immobile configurations are older than chance, point to a trapped mode.
 3. **Compare cluster weights** (PCA plots, `data_vs_samples.png`) between data and samples.
-4. **For a suspected mode, run long local chains at fixed parameters** from inside and from outside it, and compare occupancies. On cm_russ at update 907 both sides converged to about 20% in the basin after 3·10⁵ sweeps, against 0.95% in the training chains and 1.5% in the data. The test needs a definition of the mode and becomes inconclusive when the barrier is very high.
+4. **For a suspected mode, run long local chains at fixed parameters** from inside and from outside it, and compare occupancies. The test needs a definition of the mode and becomes inconclusive when the barrier is very high.
 
-**Fix.** Retrain with more `--nsweeps`. This reduces the over-weighting but may not remove it: the cm_russ model trained at 100 sweeps still gave its basin 7–20% at update 1,000 (data 1.5%). Correct weights for well-separated subfamilies remain an [open problem](#open-problems).
+**Fix.** Retrain with more `--nsweeps`. This reduces the over-weighting but may not remove it: the model may still give the basin more weight than the data. Correct weights for well-separated subfamilies remain an [open problem](#open-problems).
 
 ### F7. Slow or incomplete PTT sampling
 
@@ -212,7 +202,7 @@ A pinned `kl` alone is not a symptom, nor is the field rate at its floor with `-
 
 **Symptoms.** "PTT initial mixing experiment exceeded its round budget" right after initialization.
 
-**Mechanism.** At initialization the ladder is the profile and a copy of it, which renews within a few rounds (2 on cm_russ). This failure was never observed on valid data.
+**Mechanism.** At initialization the ladder is the profile and a copy of it, which renews within a few rounds. This failure was never observed on valid data.
 
 **Fix.** Check the input: alphabet, sequence length, a mostly-gap alignment, weights that collapse onto a few sequences. Then try more `--nsweeps` or a larger `--ptt-mixing-max-rounds`.
 
@@ -225,15 +215,15 @@ A run can finish cleanly and still produce a model that does not match its own m
 3. Look at `ptt_ladder_health.png`: amber links hold configurations that stay stuck above them longer than chance allows; red links hold enough of them to block renewal.
 4. Look at `pca_1_2.png` and `data_vs_samples.png`: clusters whose share in the samples is far from ×1 are regions the model or its sampling mis-weights.
 5. Look at `distances.png` ([below](#distances-and-overfitting)): generated sequences should not sit closer to the training set than held-out ones, and none should be identical to a training sequence.
-6. Optionally, sample with `--strategy mcmc` as well. Plain MCMC gives a ladder-independent view when it mixes: on the cm_russ model trained at 100 sweeps, PTT sampling gave 0.930 and plain MCMC 0.924 (5,000 sequences, mixing time ≈ 2,300 sweeps), against 0.918 reported by training from 2,000 chains.
+6. Optionally, sample with `--strategy mcmc` as well. Plain MCMC gives a ladder-independent view when it mixes.
 
-**Trapped configurations do not mean bad samples.** The cm_russ model trained at 100 sweeps had trapped links in its ladder, yet its PTT samples matched the data's share of every cluster within ×0.83–1.28, including the 1.5% subfamily behind the trapping. What this does not establish is that the samples are at the model's own equilibrium: sampling starts from the profile and stops at the first renewal, so a deep basin that the chains rarely enter stays near the share the sampler reaches. For generation, the samples are good; as a statement about the model's weights, the share of such a basin may be underestimated. When links are flagged, sample with and without `--ptt-stationary` and compare the cluster shares: if they move, they are not converged.
+**Trapped configurations do not mean bad samples.** A ladder with trapped links can still give PTT samples that match the data's share of every cluster, including the subfamily behind the trapping. What this does not establish is that the samples are at the model's own equilibrium: sampling starts from the profile and stops at the first renewal, so a deep basin that the chains rarely enter stays near the share the sampler reaches. For generation, the samples are good; as a statement about the model's weights, the share of such a basin may be underestimated. When links are flagged, sample with and without `--ptt-stationary` and compare the cluster shares: if they move, they are not converged.
 
 ### Checking a PCD model
 
 A PCD model has no ladder, so it can only be sampled with plain MCMC. Run `adabmDCA sample --strategy mcmc -p model_pcd/params.dat.gz -d train.fasta --plot-sampling-logs --max_nsweeps 10000`, then check:
 
-1. **The shape of `pearson_sampling.png`.** The Pearson with the data should rise and settle on a plateau. If it rises above its final level and then declines, the model was trained out of equilibrium. It reproduces the data only during a transient of the sampler, and its equilibrium samples are worse than what training reported. In the benchmarks this happened only with PCD-trained models, including one (RF00023) whose resampling reached its mixing time ([details](benchmarks.md#out-of-equilibrium-training-seen-in-resampling)). Retrain with PTT.
+1. **The shape of `pearson_sampling.png`.** The Pearson with the data should rise and settle on a plateau. If it rises above its final level and then declines, the model was trained out of equilibrium. It reproduces the data only during a transient of the sampler, and its equilibrium samples are worse than what training reported. In an earlier benchmark this happened only with PCD-trained models, including one (RF00023) whose resampling reached its mixing time ([how PCD models drift](benchmarks.md#equilibrium-of-the-trained-models)). Retrain with PTT.
 2. **The mixing time.** The run should report one instead of hitting `--max_nsweeps`. If it hits the budget, the samples are not at equilibrium and the model cannot be validated; on three benchmark protein families this was the case for every PCD model. Retrain with PTT.
 3. **The plateau value**, compared with the training Pearson at equal sample size, as for PTT models.
 
@@ -270,9 +260,8 @@ Observed medians of nearest-neighbour distances (PTT samples, 2,000 sequences):
 | Family | Training → training | Held-out → training | Generated → training | Identical |
 | --- | --- | --- | --- | --- |
 | RF00379 | 0.228 | 0.250 | 0.287 | 0% |
-| cm_russ | 0.323 | 0.396 | 0.406 | 0% |
 
-Across the six benchmark families, generated sequences sat farther from the training set than held-out ones, or at a comparable distance (cm_russ 0.41 vs 0.40; LBD 0.38–0.42 vs 0.43). The one case of collapse onto training sequences was a sparse PCD model that did not mix (nearest-training median 0.23 vs 0.40 for held-out).
+Across the benchmark families, generated sequences sat farther from the training set than held-out ones, or at a comparable distance (LBD 0.38–0.42 vs 0.43). The one case of collapse onto training sequences was a sparse PCD model that did not mix (nearest-training median 0.23 vs 0.40 for held-out).
 
 ## Hyperparameters that matter for diagnosis
 
@@ -290,12 +279,12 @@ Across the six benchmark families, generated sequences sat farther from the trai
 
 ## What was tried and did not help
 
-Tested on cm_russ and, where noted, on RNA families, and listed so that they are not tried again without a new reason.
+Tested on a protein family and, where noted, on RNA families, and listed so that they are not tried again without a new reason.
 
 | Idea | Result |
 | --- | --- |
-| Insert snapshots when a low quantile of the per-configuration acceptance drops, not only the mean | Stalled at update 1,052 instead of 907: the snapshot was stored before the basin formed and inserted too late |
-| Bisect weak links with interpolated models | Repairs links on a frozen ladder, but during training they degraded again within ~20 updates; stalled at update 806 at ~4× the sweeps |
+| Insert snapshots when a low quantile of the per-configuration acceptance drops, not only the mean | Stalled slightly later than the baseline: the snapshot was stored before the basin formed and inserted too late |
+| Bisect weak links with interpolated models | Repairs links on a frozen ladder, but during training they degraded again within ~20 updates; stalled earlier, at ~4× the sweeps |
 | Importance (Jarzynski) weights of ladder columns in the gradient | Weights stayed even, but the basin still got ≥ 21%: weights cannot see mass in regions the chains never visit. On RF00379 and RF00023: no gain, worse on RF00023 |
 | Raise the local sweeps automatically while a mode forms | From 10 sweeps: each reservoir collection took ~1.5 h. From 100: same quality as plain 100 sweeps, +36% work |
 | A temperature ladder (β from 1 to 0.95) | Fills the basin 3.5× faster per round but needs 6 rungs: worse per unit of compute than local moves |
@@ -306,6 +295,6 @@ Tested on cm_russ and, where noted, on RNA families, and listed so that they are
 ## Open problems
 
 - **Weights of well-separated subfamilies.** Even when training completes, a narrow subfamily can be over-weighted, and the chains cannot measure it. A principled fix needs the relative partition function of the mode together with a source of configurations inside it (the data contain them).
-- **Early detection of forming modes.** The effective sample size of the lag memory flagged the cm_russ basin about 110 updates before the stall, while the pause fired only at the stall. Using it as a trigger has not yet been made to work.
+- **Early detection of forming modes.** The effective sample size of the lag memory flagged a forming basin about 110 updates before the stall, while the pause fired only at the stall. Using it as a trigger has not yet been made to work.
 - **edgeDCA with PTT.** Each edge update rewrites a whole block of couplings at once, so the acceptance with the rung below drops quickly and the ladder flags many more models than for bmDCA (47 on RF00023, against 7–15). The ladder becomes over-populated, sampling it is slow, and training time becomes prohibitive on hard families. PTT therefore rejects edgeDCA; train it with PCD, or use eaDCA for a sparse model with PTT.
 - **Replication.** Most of the experiments behind this page used one or two seeds per setting.

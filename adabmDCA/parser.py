@@ -585,7 +585,8 @@ def add_args_sample(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     reference_args.add_argument(
         "-d", "--data", type=str, default=None,
         help=("Natural alignment used as reference: for the mixing time, the Pearson of the generated sequences and "
-              "the plots. Required with --strategy ptt, where it also gives the ladder log-likelihoods."),
+              "the plots; with --strategy ptt, also for the ladder log-likelihoods. PTT samples without it, but "
+              "then reports none of these statistics."),
     )
     reference_args.add_argument(
         "--pseudocount", type=float, default=None,

@@ -112,7 +112,7 @@ Outputs (in `-o`): `params.dat.gz`, `chains.fasta`, `weights.dat`, `history.csv`
 ## sample
 
 ```bash
-# Default whenever the training folder has a ptt.h5: PTT through the archived ladder; -d is required
+# Default whenever the training folder has a ptt.h5: PTT through the archived ladder; -d adds the comparison with the data
 adabmDCA sample -p model/ptt.h5 -d train.fasta -v validation.fasta --plot-sampling-logs -o samples
 
 # Plain MCMC: only when there is no ptt.h5 (PCD-trained or imported models), or as a cross-check
@@ -124,7 +124,7 @@ adabmDCA sample --strategy mcmc -p model/params.dat.gz -d train.fasta --plot-sam
 | `-p` | required | `ptt.h5` (PTT) or a parameter file / `ptt.h5` (MCMC) |
 | `-o` | required | Output folder |
 | `--ngen` | training chains per model (PTT), 2048 (MCMC) | Number of sequences |
-| `-d`, `--data` | required for PTT | Reference alignment, normally the training set |
+| `-d`, `--data` | none | Reference alignment, normally the training set. PTT samples without it, but then reports no Pearson, ladder log-likelihoods or plots |
 | `-v`, `--validation` | none | Held-out set: enables the memorization checks (`distances.png`, PRIVET) |
 | `--plot-sampling-logs` | off | Diagnostic figures; requires `-d` |
 | `--ptt-return-full-ladder` | off | Also write `ladder_samples.h5`: `--ngen` samples of every ladder model, profile first, endpoint last |

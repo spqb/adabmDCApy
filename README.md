@@ -135,7 +135,7 @@ The [documentation](https://spqb.github.io/adabmDCApy/) explains:
 - how to use every command and which settings to choose;
 - how training and sampling work, and how to read their plots;
 - how to diagnose a run that stalls or a model that does not reproduce the data;
-- benchmarks on six protein and RNA families;
+- benchmarks on five protein and RNA families;
 - the mathematical definition of every reported quantity.
 
 An interactive [Colab tutorial](https://colab.research.google.com/drive/1uMY1mIlurutquw87FcfX8Rmqfzsyk74Z?usp=sharing) covers training, sampling and analysis.

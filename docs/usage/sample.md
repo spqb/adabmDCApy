@@ -16,9 +16,9 @@ Both commands also **check the model**: they verify that the chains have equilib
 
 ## How each strategy decides it is done
 
-**PTT** starts every rung of the ladder from exact draws of the independent-site profile, then exchanges configurations between neighbouring models while refreshing the bottom. It stops when every configuration that was in the ladder at the start has been replaced by one born later at the bottom (*population renewal*). The returned sequences then descend from fresh profile draws and carry no memory of the initialization. This takes from a few hundred exchange rounds on small RNA families to a few thousand on large proteins. `--ptt-stationary` renews the ladder a second time for extra certainty, at about twice the cost.
+**PTT** starts every rung of the ladder from exact draws of the bottom model, the anchor used in training (the independent-site profile for models trained with `--anchor profile` and for sparse models), then exchanges configurations between neighbouring models while refreshing the bottom. It stops when the configurations that were in the ladder at the start have been replaced by ones born later at the bottom, up to the tolerance `--ptt-renewal-tolerance` (*population renewal*). The returned sequences then descend from fresh draws of the anchor and carry no memory of the initialization. This takes from about a hundred exchange rounds on small RNA families to a few thousand on large proteins. If the budget `--ptt-max-rounds` runs out first, the samples are kept but marked as not converged. `--ptt-stationary` renews the ladder a second time for extra certainty, at about twice the cost.
 
-**Plain MCMC** first measures the mixing time of the model: it runs chains started from natural sequences and records when the identity between a chain at time *t* and at time *t*/2 matches the identity between two independent chains. It then runs fresh chains for `--nmix` (default 2) mixing times, started from the profile (independent-site) model of `-d`, or from uniformly random sequences without `-d` or with `--init-distribution uniform`. If the mixing time is not reached within `--max_nsweeps` (default 5,000), sampling stops at the budget and **the samples are not at equilibrium**, even when they look reasonable. On three of the six benchmark families this happened at 10,000 sweeps, and the samples missed whole clusters of the data (see [Benchmarks](../algorithms/benchmarks.md#sampling-from-random-sequences)). Without `-d`, plain MCMC simply runs `--max_nsweeps` sweeps.
+**Plain MCMC** first measures the mixing time of the model: it runs chains started from natural sequences and records when the identity between a chain at time *t* and at time *t*/2 matches the identity between two independent chains. It then runs fresh chains for `--nmix` (default 2) mixing times, started from the profile (independent-site) model of `-d`, or from uniformly random sequences without `-d` or with `--init-distribution uniform`. If the mixing time is not reached within `--max_nsweeps` (default 5,000), sampling stops at the budget and **the samples are not at equilibrium**, even when they look reasonable. In the benchmarks this happened on the most clustered families, bkace and LBD, where the samples were far from the data (see [Benchmarks](../algorithms/benchmarks.md#ptt-vs-pcd)). Without `-d`, plain MCMC simply runs `--max_nsweeps` sweeps.
 
 The mixing time is measured from natural sequences, so it cannot see states that only the chains' starting point leads into. Uniformly random sequences lie far from anything in the data, where the model is not constrained, and chains can fall from there into metastable states that single-site updates never leave, such as blocks of gaps ([details](../algorithms/diagnostics.md#plain-mcmc-and-blocks-of-gaps)). This is why the profile is the default start.
 
@@ -29,12 +29,13 @@ The mixing time is measured from natural sequences, so it cannot see states that
 | `-p`, `--path_params` | required | `ptt.h5` (PTT) or a parameter file / `ptt.h5` (plain MCMC, which then reads the final model) |
 | `-o`, `--output` | required | Output folder |
 | `--ngen` | chains per model in training (PTT), 2048 (plain MCMC) | Number of sequences |
-| `-d`, `--data` | none (required for PTT) | Natural alignment used as reference for mixing, comparisons and likelihoods; normally the training set |
-| `-v`, `--validation` | none | Held-out alignment, normally the validation set of training. With `--plot-sampling-logs`, enables the overfitting checks (`--test` is an older alias) |
+| `-d`, `--data` | none | Natural alignment used as reference for mixing, comparisons and likelihoods; normally the training set. Without it, PTT still samples but reports no comparison with the data, no ladder log-likelihoods and no plots |
+| `-v`, `--validation` | none | Held-out alignment, normally the validation set of training. With `--plot-sampling-logs`, enables the overfitting checks |
 | `--plot-sampling-logs` | off | Write the diagnostic figures. Requires `-d` |
 | `--strategy` | `ptt` | `ptt` or `mcmc` (plain MCMC) |
 | `--ptt-local-sweeps` | 10 | Local sweeps per replica per exchange round |
 | `--ptt-local-kernel` | `metropolized_gibbs` | Local move; `archived` keeps the one used in training |
+| `--ptt-mixing-method` | `renewal` | How PTT decides it is done: `renewal`, or `autocorrelation` (the method of the original implementation, kept for comparison) |
 | `--ptt-stationary` | off | Renew the ladder a second time before returning samples |
 | `--ptt-max-rounds` | 20000 | Budget of exchange rounds |
 | `--ptt-renewal-tolerance` | 0.01 | Largest fraction of old configurations allowed at renewal |
@@ -47,6 +48,7 @@ The mixing time is measured from natural sequences, so it cannot see states that
 | `--init-distribution` | profile with `-d`, uniform without | Distribution of the starting sequences of plain MCMC without `--init-sequences`: `profile` (independent-site draws from the weighted frequencies of `-d`) or `uniform` |
 | `--nsweeps` | none | Run exactly this many sweeps, without measuring the mixing time (plain MCMC; replaces `--max_nsweeps` and `--nmix`) |
 | `--record-every` | 1 | Sweeps between rows of `logs/sampling.log` (plain MCMC with `-d`) |
+| `--privet-window` | 0.01 0.5 | Beta feature: quantiles of the training nearest-neighbour distances used by the PRIVET memorization test (needs `-v`) |
 | `--nmeasure` | 10000 | Maximum number of reference sequences used for the mixing time, the PCA and the distances |
 | `--diagnostic` | off | Print renewal progress and adjacent-model acceptances (PTT) |
 | `--seed`, `--device`, `--dtype`, `-l` | | As for `train` |
@@ -69,6 +71,7 @@ Figures, with `--plot-sampling-logs`:
 | Figure | Shows | Strategy |
 | --- | --- | --- |
 | `ptt_renewal.png` | Old and fresh fractions of the ladder during sampling | PTT |
+| `ptt_mixing.png` | Mixing diagnostics, instead of the renewal plot, with `--ptt-mixing-method autocorrelation` | PTT |
 | `ptt_ladder_health.png` | Swap acceptance and trapped configurations along the ladder | PTT |
 | `autocorrelation.png` | The mixing-time measurement | plain |
 | `pearson_sampling.png` | Pearson with the data along the sampling run | plain |
@@ -76,15 +79,16 @@ Figures, with `--plot-sampling-logs`:
 | `pca_1_2.png`, `pca_3_4.png` | Natural and generated sequences on the principal components of the data | both |
 | `data_vs_samples.png` | Share of each data cluster in data and samples; energy distributions | both |
 | `distances.png` | Hamming distances within and between sets; nearest-neighbour distances | both |
+| `privet.png` | Fit of the PRIVET memorization test (beta, with `-v`) | both |
 | `energy_vs_cde.png` | Energy against summed context-dependent entropy, with fitted slope | both |
 
 Numerical logs, in `logs/`: `mix.log`, `sampling.log` (Pearson, slope and mean chain energy along the run; with `--init-sequences` its first row, at sweep 0, describes the starting sequences), `data_vs_samples.log`, `distances.log`, `three_point.log` (the triplets of the three-point panel), and for PTT `ptt.log` (one row per ladder model: log Z, mean energy, entropy, likelihood of the data), `ptt_renewal.log`, `ptt_ladder_health.log` and `ptt_ages.npz` (the age of every configuration of each replica and the downward swap probability of each upper configuration of each link, at the end of sampling, to re-run the age test of the trapped-configurations panel). With `-l`, file names are prefixed.
 
 ## Reading the result in five minutes
 
-1. **Did it converge?** The completion summary and `sampling.json` say whether renewal was reached (PTT) or the mixing time was found (plain MCMC). If not, do not use the samples. With plain MCMC, also look at `pearson_sampling.png`: it should rise and settle. A curve that peaks and then declines means the model was trained out of equilibrium ([details](../algorithms/benchmarks.md#out-of-equilibrium-training-seen-in-resampling)).
-2. **Pearson with the data** (summary, `statistics_scatter.png`). What to compare it with depends on the reference given with `-d`. With the training set, the usual choice, expect the final training Pearson: a healthy model loses only 0.003–0.007. With the validation set, expect the final *validation* Pearson of training. Either way, sample as many sequences as training chains (the default for PTT): the Pearson grows with sample size, so smaller samples score lower. The distance checks of point 5 need the training set as `-d`.
-3. **Clusters** (`pca_1_2.png`, `data_vs_samples.png`). Generated sequences should cover every cluster of the data in roughly the right proportion; ratios between ×0.8 and ×1.25 are typical of well-sampled models.
+1. **Did it converge?** The completion summary and `sampling.json` say whether renewal was reached (PTT) or the mixing time was found (plain MCMC). If not, do not use the samples. With plain MCMC, also look at `pearson_sampling.png`: it should rise and settle. A curve that peaks and then declines means the model was trained out of equilibrium ([details](../algorithms/benchmarks.md#equilibrium-of-the-trained-models)).
+2. **Pearson with the data** (summary, `statistics_scatter.png`). What to compare it with depends on the reference given with `-d`. With the training set, the usual choice, expect the final training Pearson: a healthy model is within a few thousandths of it. With the validation set, expect the final *validation* Pearson of training. Either way, sample as many sequences as training chains (the default for PTT): the Pearson grows with sample size, so smaller samples score lower. The distance checks of point 5 need the training set as `-d`.
+3. **Clusters** (`pca_1_2.png`, `data_vs_samples.png`). Generated sequences should cover every cluster of the data in roughly the right proportion.
 4. **Ladder health** (PTT, `ptt_ladder_health.png`). In the trapped-configurations panel, grey bars are within chance, amber bars are slow links whose stuck configurations are still renewed, and red bars are links that block renewal. A red title means renewal failed.
 5. **Memorization** (`distances.png`, with `-v`). Generated sequences should not be closer to the training set than held-out sequences are, and none should be identical to a training sequence.
 
@@ -137,7 +141,7 @@ a reference \(r_k\), and \(V_j\) a cost computed by a callback.
 |---|---|---|
 | `allowed_tokens="ACGU"` | Constraint | Only these letters at every site, for example no gaps in an RNA model. |
 | `HammingWindow(reference, minimum, maximum)` | Constraint | Between `minimum` and `maximum` substitutions from `reference`, inclusive. Several windows must all hold. |
-| `HammingBias(reference, weight)` | Potential | Adds `weight` per substitution from `reference`. A positive weight favours nearby sequences. |
+| `HammingBias(reference, weight)` | Potential | Adds `weight` per substitution from `reference`. A positive weight favours nearby sequences. Passed as `distance_biases=` |
 | `WeightedPotential(callback, weight)` | Potential | Adds `weight` times the value your callback returns for each sequence. |
 | `beta` (argument of `sample_sequences`) | Temperature | Values above 1 sharpen the model. The biases and potentials keep their weights. |
 
@@ -150,6 +154,8 @@ receives a list of aligned strings (or token indices with
 `input="categorical"`) and must return one finite number per sequence.
 
 ```python
+from dataclasses import replace
+
 from adabmDCA import HammingWindow, SteeringConfig, WeightedPotential, sample_sequences
 
 def gc_steps(sequences):
@@ -162,8 +168,10 @@ config = SteeringConfig(
     chains=2048, warmup_seconds=600,
 )
 mcmc = sample_sequences(model="model/params.dat.gz", steering=config, n_sequences=1024)
-ptt = sample_sequences(model="model/ptt.h5", ptt=True, steering=config, beta=1 / 0.3, n_sequences=1024)
-print(ptt.steering["status"])
+ptt = sample_sequences(                      # entropy=True needs PTT
+    model="model/ptt.h5", ptt=True, steering=replace(config, entropy=True), beta=1 / 0.3, n_sequences=1024,
+)
+print(ptt.steering["status"], ptt.steering["entropy"]["entropy_nats"])
 ```
 
 **Plain MCMC** runs `chains` chains on the steered target. Each site update
@@ -171,8 +179,9 @@ chooses only among the letters that keep every window satisfied, so the chains
 never leave the allowed set. **PTT** runs a ladder whose bottom rung is the
 training anchor restricted to the constraints, drawn exactly at every round,
 followed by the archived models, the trained model, and a ramp of `beta` and of
-the bias and callback weights up to the target. With `entropy=True`, PTT also
-estimates \(\log Z\) and the entropy of the steered target. How the anchor is
+the bias and callback weights up to the target. With `entropy=True` in the
+`SteeringConfig` (PTT only), the run also estimates \(\log Z\) and the entropy of
+the steered target, in `result.steering["entropy"]`. How the anchor is
 restricted to the windows is explained in [The anchor](../algorithms/anchor.md#restricting-the-anchor-to-hamming-windows).
 
 **When to use PTT.** MCMC is enough near the model: `beta` close to 1, wide
