@@ -1,6 +1,7 @@
 """Compiled Hamming costs, hard support, and an exactly sampled profile."""
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from math import prod
 
@@ -39,7 +40,26 @@ class HammingBias:
 
 
 class Support:
-    def __init__(self, tokens, length, allowed_tokens, windows):
+    """The hard constraints of steered sampling: an allowed alphabet and Hamming windows.
+
+    Every rung of a steered ladder is restricted to the sequences that use only
+    allowed letters and whose substitution distance from each window's reference
+    lies inside that window.
+
+    Args:
+        tokens: Model alphabet, one character per state.
+        length: Number of positions of the model.
+        allowed_tokens: Letters allowed at every site, or ``None`` for the whole alphabet.
+        windows: Hamming windows, applied jointly.
+
+    Raises:
+        InputValidationError: If ``allowed_tokens`` is empty or not a subset of
+            ``tokens``, a reference does not match the model, or a window is out of range.
+    """
+
+    def __init__(
+        self, tokens: str, length: int, allowed_tokens: str | None, windows: Sequence[HammingWindow]
+    ) -> None:
         self.length = length
         self.q = len(tokens)
         if allowed_tokens is not None and (not allowed_tokens or set(allowed_tokens) - set(tokens)):
@@ -58,16 +78,23 @@ class Support:
         self.restricted = bool(windows) or not self.allowed.all()
 
     @staticmethod
-    def encode_references(tokens, length, references):
+    def encode_references(tokens: str, length: int, references: Sequence[str]) -> np.ndarray:
+        """Integer states of the reference sequences, ``(len(references), length)``.
+
+        Raises:
+            InputValidationError: If a reference has the wrong length or a letter outside ``tokens``.
+        """
         lookup = {token: index for index, token in enumerate(tokens)}
         if any(len(ref) != length or set(ref) - lookup.keys() for ref in references):
             raise InputValidationError("Hamming references must match the model length and alphabet.")
         return np.array([[lookup[token] for token in ref] for ref in references], dtype=np.int32).reshape(-1, length)
 
-    def distances(self, states):
+    def distances(self, states: np.ndarray) -> np.ndarray:
+        """Substitution distances of integer ``states`` ``(N, L)`` from every reference, ``(N, n_windows)``."""
         return np.count_nonzero(states[:, None, :] != self.references[None], axis=2).astype(np.int32)
 
-    def contains(self, states):
+    def contains(self, states: np.ndarray) -> np.ndarray:
+        """Boolean mask ``(N,)`` of the integer ``states`` that satisfy every constraint."""
         distances = self.distances(states)
         return self.allowed[states].all(axis=1) & (
             (distances >= self.minimum) & (distances <= self.maximum)
@@ -77,7 +104,17 @@ class Support:
 class ExactProfile:
     """Suffix log partitions and independent samples from a constrained profile."""
 
-    def __init__(self, fields, support):
+    def __init__(self, fields: np.ndarray, support: Support) -> None:
+        """Tabulate the suffix log partitions of the profile restricted to ``support``.
+
+        Args:
+            fields: Profile fields ``(L, q)``.
+            support: Constraints the samples must satisfy.
+
+        Raises:
+            InputValidationError: If the table of joint Hamming counts is too large,
+                or the constraints leave no allowed sequence.
+        """
         self.fields = fields.astype(np.float64, copy=False)
         self.support = support
         shape = tuple(int(bound) + 1 for bound in support.maximum)
@@ -99,7 +136,8 @@ class ExactProfile:
         if not np.isfinite(self.log_z):
             raise InputValidationError("The Hamming windows and allowed alphabet have empty support.")
 
-    def draw(self, size, rng):
+    def draw(self, size: int, rng: np.random.Generator) -> np.ndarray:
+        """Draw ``size`` independent exact samples, as integer states ``(size, L)``."""
         support = self.support
         if not len(support.maximum):
             logits = self.fields[:, support.indices]

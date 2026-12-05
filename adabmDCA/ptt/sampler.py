@@ -101,8 +101,20 @@ def _clone(params):
 
 
 
-def bridge_increment(lower, upper, samples):
-    """Return log(Z_upper/Z_lower) from samples of the lower Hamiltonian."""
+def bridge_increment(
+    lower: Mapping[str, torch.Tensor], upper: Mapping[str, torch.Tensor], samples: torch.Tensor
+) -> float:
+    """Return log(Z_upper/Z_lower) from samples of the lower Hamiltonian.
+
+    Args:
+        lower: Potts parameters (``bias``, ``coupling_matrix``) of the lower model.
+        upper: Potts parameters of the upper model.
+        samples: Equilibrium samples of the lower model, as integer states ``(N, L)``
+            or one-hot ``(N, L, q)``.
+
+    Returns:
+        The forward estimate of ``log(Z_upper / Z_lower)`` in nats.
+    """
     samples = _one_hot(samples, lower)
     if samples.device.type == "mps":
         delta = {key: lower[key] - upper[key] for key in lower}

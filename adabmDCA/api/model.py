@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import torch
 
@@ -228,7 +228,7 @@ class DCAModel:
             seed=seed,
         )
 
-    def sample_sequences(self, n_sequences: int, **kwargs) -> SamplingResult:
+    def sample_sequences(self, n_sequences: int, **kwargs: Any) -> SamplingResult:
         """Generate sequences with energies and optional diagnostics.
 
         Args:
