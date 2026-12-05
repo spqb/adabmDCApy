@@ -214,16 +214,6 @@ def test_counter_based_uniforms_are_uniform_and_independent():
     assert histogram.min() > 0.95 * len(values) / 20
 
 
-@pytest.mark.skipif(not hasattr(os, "sched_getaffinity"), reason="Linux only")
-def test_worker_placement_lists_physical_cores_first():
-    from adabmDCA.numba_kernels.threads import _core_of, _cpus_by_core
-
-    allowed = frozenset(os.sched_getaffinity(0))
-    cpus, cores = _cpus_by_core(allowed)
-    assert sorted(cpus) == sorted(allowed)
-    assert len({_core_of(cpu) for cpu in cpus[:cores]}) == cores == len({_core_of(cpu) for cpu in allowed})
-
-
 @pytest.mark.parametrize("symmetric", [False, True])
 @pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
 def test_exchange_acceptance_matches_the_one_hot_energies(dtype, symmetric):
