@@ -2,7 +2,7 @@
   <img src="docs/figures/logo-adabmDCA.png" alt="adabmDCA logo" width="160">
 </p>
 
-# adabmDCA 2.1 — Direct Coupling Analysis in Python
+# adabmDCA 2.0 — Direct Coupling Analysis in Python
 
 `adabmDCA` learns a Potts model (a Boltzmann machine over sequences) from a multiple sequence alignment of proteins, RNA or DNA, and uses it to:
 
@@ -12,7 +12,7 @@
 - **estimate the entropy** and the normalization of the model;
 - **retrain** the model with experimental feedback on tested sequences.
 
-adabmDCA 2.1 is a major update of the Python implementation. It introduces equilibrium training and sampling with Parallel Trajectory Tempering (below), and rewrites the Monte Carlo samplers: optimized **Triton kernels on NVIDIA GPUs** and multithreaded **Numba kernels on CPUs** were 42–74× and 7–21× faster per sweep in the [reported benchmarks](https://spqb.github.io/adabmDCApy/algorithms/benchmarks/#sampling-kernels), while preserving the sampling distribution. It also runs on Apple GPUs using optimized Metal kernels, and offers both a command-line interface and a Python API. The Python package has its own version number.
+This release of adabmDCA 2.0 is a major update of the Python implementation. It introduces equilibrium training and sampling with Parallel Trajectory Tempering (below), and rewrites the Monte Carlo samplers: optimized **Triton kernels on NVIDIA GPUs** and multithreaded **Numba kernels on CPUs** were 42–74× and 7–21× faster per sweep in the [reported benchmarks](https://spqb.github.io/adabmDCApy/algorithms/benchmarks/#sampling-kernels), while preserving the sampling distribution. It also runs on Apple GPUs using optimized Metal kernels, and offers both a command-line interface and a Python API.
 
 ## Equilibrium training with Parallel Trajectory Tempering
 

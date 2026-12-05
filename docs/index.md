@@ -1,6 +1,6 @@
 <p class="home-logo"><img src="assets/images/logo.png" alt="adabmDCA logo" width="180"></p>
 
-# adabmDCA 2.1
+# adabmDCA 2.0
 
 `adabmDCA` learns a **Potts model** (a Boltzmann machine over sequences) from a multiple sequence alignment of proteins, RNA or DNA, and then uses it to:
 
@@ -10,7 +10,7 @@
 - **estimate the entropy** and the normalization of the model;
 - **retrain** the model with experimental feedback on tested sequences.
 
-This site documents the **Python implementation**: its command line, its Python API, and the methods behind them. The name *adabmDCA 2.1* refers to the project; the Python package has its own version number, printed at the start of every command.
+This site documents the **Python implementation** of adabmDCA 2.0: its command line, its Python API, and the methods behind them. The package version is printed at the start of every command.
 
 ## Quick start
 
