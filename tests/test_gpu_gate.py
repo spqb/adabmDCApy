@@ -51,3 +51,30 @@ def test_gate_preserves_existing_exit_status_without_skips():
     session = SimpleNamespace(exitstatus=pytest.ExitCode.INTERRUPTED)
     gate.pytest_sessionfinish(session, session.exitstatus)
     assert session.exitstatus == pytest.ExitCode.INTERRUPTED
+
+
+@pytest.mark.parametrize("reason", [
+    "Skipped: Requires Apple MPS GPU", "Skipped: Metal shaders unavailable", "Skipped: BF16 Metal shaders unavailable",
+    "Skipped: Requires MPS",
+])
+def test_gate_ignores_skips_that_need_apple_hardware(reason):
+    gate = _NoSkippedTests()
+    session = SimpleNamespace(config=Mock(), exitstatus=pytest.ExitCode.OK)
+    session.config.pluginmanager.get_plugin.return_value = None
+    gate.pytest_runtest_logreport(SimpleNamespace(skipped=True, longrepr=("tests/test_x.py", 1, reason)))
+    gate.pytest_sessionfinish(session, pytest.ExitCode.OK)
+    assert session.exitstatus == pytest.ExitCode.OK
+
+
+@pytest.mark.parametrize("reason", ["Skipped: Requires CUDA", "Skipped: Triton unavailable", "Skipped: numba missing"])
+def test_gate_rejects_other_skips_and_reports_the_reason(reason):
+    gate = _NoSkippedTests()
+    reporter = Mock()
+    session = SimpleNamespace(config=Mock(), exitstatus=pytest.ExitCode.OK)
+    session.config.pluginmanager.get_plugin.return_value = reporter
+    gate.pytest_runtest_logreport(SimpleNamespace(skipped=True, longrepr=("tests/test_x.py", 1, reason)))
+    gate.pytest_runtest_logreport(SimpleNamespace(skipped=True, longrepr=("tests/test_y.py", 2, "Skipped: Requires MPS")))
+    gate.pytest_sessionfinish(session, pytest.ExitCode.OK)
+    assert session.exitstatus == pytest.ExitCode.TESTS_FAILED
+    assert gate.reasons == {reason: 1}
+    reporter.write_line.assert_called_once_with(f"  1 skipped: {reason}")
