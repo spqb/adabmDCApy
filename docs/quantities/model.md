@@ -14,7 +14,7 @@ Z_\theta = \sum_{x} e^{-E_\theta(x)},
 
 where \(\theta = (h, J)\) and the sum defining the partition function \(Z\) runs over all \(q^L\) sequences. Internally the couplings are stored as a symmetric \(Lq \times Lq\) tensor and the pair term is written \(-\tfrac12\sum_{i,j,a,b} J_{ij}(a,b)\,x_i(a)\,x_j(b)\) with zero diagonal blocks.
 
-Lower energy means higher probability, and only energy differences matter within one model: \(\log p(x) - \log p(y) = E(y) - E(x)\). Plain MCMC can also sample \(p_\beta(x) \propto e^{-\beta E(x)}\) at inverse temperature \(\beta\) (`--beta`); \(\beta > 1\) concentrates on low-energy sequences. PTT always uses \(\beta = 1\).
+Lower energy means higher probability, and only energy differences matter within one model: \(\log p(x) - \log p(y) = E(y) - E(x)\). Plain MCMC can also sample \(p_\beta(x) \propto e^{-\beta E(x)}\) at inverse temperature \(\beta\) (`--beta`); \(\beta > 1\) concentrates on low-energy sequences. PTT sampling from the command line also requires \(\beta = 1\); steered PTT in the Python API ramps \(\beta\) up to the requested value.
 
 **Conditional probabilities.** The probability of residue \(a\) at position \(i\) given the rest of the sequence is
 
@@ -38,7 +38,7 @@ w_m = \frac{1}{n_m},
 M_{\rm eff} = \sum_m w_m .
 \]
 
-Identity is computed position by position on the aligned sequences, gaps included, with a strict inequality. A sequence in a dense cluster gets a small weight; an isolated one gets 1. This corrects for uneven sampling of sequence space; it does not reconstruct phylogeny, and \(M_{\rm eff}\) is not a count of independent observations. Supplied weights replace the calculation; `--no_reweighting` sets \(w_m = 1\). [Reintegration](../algorithms/analysis.md#experimental-reintegration) adds signed weights for tested sequences.
+Identity is computed position by position on the aligned sequences, gaps included, with a strict inequality. A sequence in a dense cluster gets a small weight; an isolated one gets 1. This corrects for uneven sampling of sequence space; it does not reconstruct phylogeny, and \(M_{\rm eff}\) is not a count of independent observations. Supplied weights replace the calculation; `--no_reweighting` sets \(w_m = 1\). [Reintegration](derived.md#reintegration-objective) adds signed weights for tested sequences.
 
 ## Frequencies and pseudocount
 

@@ -1,6 +1,6 @@
 # The anchor
 
-The **anchor** is the model at the bottom of every PTT ladder. Training starts from it, and the ladder keeps drawing fresh sequences from it, so its two essential properties are that its sequences can be **drawn exactly**, without Markov chains, and that its **normalization is known**. The independent-site profile has both properties but ignores every correlation between positions. The anchor keeps both properties and also captures a good part of the correlations: the collective modes through a few hidden directions, and optionally the strongest pair dependencies through a tree. The ladder above it therefore needs fewer models.
+The **anchor** is the model at the bottom of every PTT ladder, and the initial model of bmDCA training with PCD, which starts from its parameters with chains drawn exactly from it. With PTT, training starts from it too, and the ladder keeps drawing fresh sequences from it, so its two essential properties are that its sequences can be **drawn exactly**, without Markov chains, and that its **normalization is known**. The independent-site profile has both properties but ignores every correlation between positions. The anchor keeps both properties and also captures a good part of the correlations: the collective modes through a few hidden directions, and optionally the strongest pair dependencies through a tree. The ladder above it therefore needs fewer models.
 
 This page explains what the anchor is, how it is fitted and sampled, and how it is restricted to the Hamming windows of [steered sampling](../usage/sample.md#steered-sampling-python). The mathematics is in [The anchor](../quantities/anchor.md) under Theory and definitions.
 
@@ -19,7 +19,7 @@ The `tree-low-rank` anchor adds a **tree of pairs** to the hidden directions. Th
 
 ## Fitting the anchor
 
-The anchor is fitted to the alignment by maximum likelihood before PTT starts. Because its normalization is exact, so is the gradient of the likelihood: no sampling noise, and a standard optimizer converges in seconds to minutes. The fit starts from the leading modes of the correlation matrix (and, with a tree, from the Chow–Liu tree), then adjusts the fields, the hidden directions and the tree couplings together.
+The anchor is fitted to the alignment by maximum likelihood before training starts, with PTT and PCD alike. Because its normalization is exact, so is the gradient of the likelihood: no sampling noise, and a standard optimizer converges in seconds to minutes. The fit starts from the leading modes of the correlation matrix (and, with a tree, from the Chow–Liu tree), then adjusts the fields, the hidden directions and the tree couplings together.
 
 | `--anchor` | Model | Fit, on a GPU |
 |---|---|---|

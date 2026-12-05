@@ -1,6 +1,6 @@
 # Diagnose a run
 
-This page explains how training and sampling go wrong, how to recognize each failure in the files a run writes, and what to change. It collects what was learnt on several protein and RNA families; each recommendation states the evidence behind it, and ideas that were tried and did not work are listed at the end so they are not tried again.
+This page explains how training and sampling go wrong, how to recognize each failure in the files a run writes, and what to change. It collects what was learnt on several protein and RNA families, and ideas that were tried and did not work are listed at the end so they are not tried again.
 
 ## What can go wrong
 
@@ -202,7 +202,7 @@ A pinned `kl` alone is not a symptom, nor is the field rate at its floor with `-
 
 **Symptoms.** "PTT initial mixing experiment exceeded its round budget" right after initialization.
 
-**Mechanism.** At initialization the ladder is the profile and a copy of it, which renews within a few rounds. This failure was never observed on valid data.
+**Mechanism.** At initialization the ladder is the anchor (the profile for sparse models) and a copy of it, which renews within a few rounds. This failure was never observed on valid data.
 
 **Fix.** Check the input: alphabet, sequence length, a mostly-gap alignment, weights that collapse onto a few sequences. Then try more `--nsweeps` or a larger `--ptt-mixing-max-rounds`.
 
@@ -217,11 +217,11 @@ A run can finish cleanly and still produce a model that does not match its own m
 5. Look at `distances.png` ([below](#distances-and-overfitting)): generated sequences should not sit closer to the training set than held-out ones, and none should be identical to a training sequence.
 6. Optionally, sample with `--strategy mcmc` as well. Plain MCMC gives a ladder-independent view when it mixes.
 
-**Trapped configurations do not mean bad samples.** A ladder with trapped links can still give PTT samples that match the data's share of every cluster, including the subfamily behind the trapping. What this does not establish is that the samples are at the model's own equilibrium: sampling starts from the profile and stops at the first renewal, so a deep basin that the chains rarely enter stays near the share the sampler reaches. For generation, the samples are good; as a statement about the model's weights, the share of such a basin may be underestimated. When links are flagged, sample with and without `--ptt-stationary` and compare the cluster shares: if they move, they are not converged.
+**Trapped configurations do not mean bad samples.** A ladder with trapped links can still give PTT samples that match the data's share of every cluster, including the subfamily behind the trapping. What this does not establish is that the samples are at the model's own equilibrium: sampling starts from the anchor and stops at the first renewal, so a deep basin that the chains rarely enter stays near the share the sampler reaches. For generation, the samples are good; as a statement about the model's weights, the share of such a basin may be underestimated. When links are flagged, sample with and without `--ptt-stationary` and compare the cluster shares: if they move, they are not converged.
 
 ### Ladder health
 
-After sampling, the final populations of every pair of neighbouring models are compared. All of this comes from the energy difference \(W = E_{k+1} - E_k\) evaluated on both populations, without extra sampling.
+The ladder-health plot and log are written by the sampling script: `adabmDCA sample` with PTT and `--plot-sampling-logs` produces `ptt_ladder_health.png` and `logs/ptt_ladder_health.log` (from Python, `sample_sequences(..., ptt=True, collect_diagnostics=True)` and `result.save_diagnostic_plots`). They are not made during training. After sampling, the final populations of every pair of neighbouring models are compared. All of this comes from the energy difference \(W = E_{k+1} - E_k\) evaluated on both populations, without extra sampling.
 
 [![RF00379 ladder health](../figures/rf00379/sampling/ptt_ladder_health.png){ width="960" }](../figures/rf00379/sampling/ptt_ladder_health.png)
 
@@ -231,7 +231,7 @@ After sampling, the final populations of every pair of neighbouring models are c
 
 **Trapped configurations** (right). For each link, the mean age of upper configurations whose downward swap probability is below 10⁻⁴ (immobile), divided by the mean age of the others. A ratio near 1 means immobility is transient: local moves free those configurations as fast as the rest renew. A ratio well above 1 means they stay stuck. The label gives the share of immobile configurations, how many of them are old (older than the renewal time), and the p-value of an age test.
 
-The test asks whether the ratio could come from chance. If immobility had nothing to do with age, the immobile configurations would be a random group of the replica; random groups of the same size give the null distribution of the ratio, and its 95% quantile is the black tick on each bar. With few immobile configurations the tick is high, because the mean age of a small group fluctuates a lot. The bar is grey when the ratio is within chance (p above 0.01 divided by the number of links), amber when the immobile configurations are older than chance but renewed (a slow link: it costs rounds, not correctness), and red when, in addition, the old immobile configurations outnumber the renewal tolerance (a blocking link, the same count renewal reports when it fails). Here every link is within chance: on 0→1, 1.5% of the configurations are immobile at the moment of measurement, with a ratio of 0.95 and p = 0.63, against the corrected level of 0.0025 for four links. When renewal fails, the title turns red and says how many configurations were never renewed; red bars then show where trapping explains the failure, and their absence means the ladder is slow throughout rather than blocked at one link.
+The test asks whether the ratio could come from chance. If immobility had nothing to do with age, the immobile configurations would be a random group of the replica; random groups of the same size give the null distribution of the ratio, and its 95% quantile is the black tick on each bar. With few immobile configurations the tick is high, because the mean age of a small group fluctuates a lot. The bar is grey when the ratio is within chance (p above 0.01 divided by the number of links), amber when the immobile configurations are older than chance but renewed (a slow link: it costs rounds, not correctness), and red when, in addition, the old immobile configurations outnumber the renewal tolerance (a blocking link, the same count renewal reports when it fails). Here every link is within chance: on 0→1, 1.5% of the configurations are immobile at the moment of measurement, with a ratio of 0.95 and p = 0.63, against the corrected level of 0.0025 for the four links that have immobile configurations. When renewal fails, the title turns red and says how many configurations were never renewed; red bars then show where trapping explains the failure, and their absence means the ladder is slow throughout rather than blocked at one link.
 
 The free-energy differences of each link (forward, reverse and BAR, with bootstrap errors), the effective sample sizes of the reweighting and the Crooks slope are in `logs/ptt_ladder_health.log` and `sampling.json` → `ladder_health`. On the families studied they mostly reflected the snapshot spacing and were similar for easy and hard families, so they are not plotted.
 
@@ -240,7 +240,7 @@ The free-energy differences of each link (forward, reverse and BAR, with bootstr
 A PCD model has no ladder, so it can only be sampled with plain MCMC. Run `adabmDCA sample --strategy mcmc -p model_pcd/params.dat.gz -d train.fasta --plot-sampling-logs --max_nsweeps 10000`, then check:
 
 1. **The shape of `pearson_sampling.png`.** The Pearson with the data should rise and settle on a plateau. If it rises above its final level and then declines, the model was trained out of equilibrium. It reproduces the data only during a transient of the sampler, and its equilibrium samples are worse than what training reported. In an earlier benchmark this happened only with PCD-trained models, including one (RF00023) whose resampling reached its mixing time ([how PCD models drift](benchmarks.md#equilibrium-of-the-trained-models)). Retrain with PTT.
-2. **The mixing time.** The run should report one instead of hitting `--max_nsweeps`. If it hits the budget, the samples are not at equilibrium and the model cannot be validated; on three benchmark protein families this was the case for every PCD model. Retrain with PTT.
+2. **The mixing time.** The run should report one instead of hitting `--max_nsweeps`. If it hits the budget, the samples are not at equilibrium and the model cannot be validated; on the most clustered benchmark families (bkace and LBD) plain MCMC did not converge in a reasonable time. Retrain with PTT.
 3. **The plateau value**, compared with the training Pearson at equal sample size, as for PTT models.
 
 Passing all three is necessary, not sufficient. A monotone curve can belong to a model whose relaxation is too slow to show the decline within the run, or to chains confined to one region of a multimodal model.
@@ -264,7 +264,7 @@ The profile is the default start for this reason. It does not make plain MCMC ex
 
 On RF00379 (figure), the all-pair curves coincide, and generated sequences sit *farther* from the training set (median 0.287) than held-out ones (0.250): no copying. The held-out curve has a left tail below 0.15 that the samples lack: the held-out set contains close relatives of training sequences, and the model does not regenerate near-duplicates.
 
-Three things to keep in mind:
+Four things to keep in mind:
 
 - **The split sets the yardstick.** With a cluster-based split, held-out sequences are by construction somewhat farther from the training set than random family members. Generated sequences slightly closer to the training set than held-out ones are not proof of copying; a pile near zero is.
 - **Nearest distances shrink with the size of the target set.** Compare only curves that search the same set.
@@ -313,4 +313,3 @@ Tested on a protein family and, where noted, on RNA families, and listed so that
 - **Weights of well-separated subfamilies.** Even when training completes, a narrow subfamily can be over-weighted, and the chains cannot measure it. A principled fix needs the relative partition function of the mode together with a source of configurations inside it (the data contain them).
 - **Early detection of forming modes.** The effective sample size of the lag memory flagged a forming basin about 110 updates before the stall, while the pause fired only at the stall. Using it as a trigger has not yet been made to work.
 - **edgeDCA with PTT.** Each edge update rewrites a whole block of couplings at once, so the acceptance with the rung below drops quickly and the ladder flags many more models than for bmDCA (47 on RF00023, against 7–15). The ladder becomes over-populated, sampling it is slow, and training time becomes prohibitive on hard families. PTT therefore rejects edgeDCA; train it with PCD, or use eaDCA for a sparse model with PTT.
-- **Replication.** Most of the experiments behind this page used one or two seeds per setting.

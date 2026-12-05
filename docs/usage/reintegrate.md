@@ -24,9 +24,7 @@ The training options of [`train`](train.md) are accepted (model type, sweeps, ch
 
 ## What it does
 
-The natural sequences keep their usual weights \(w_m\), normalized by \(M_{\rm eff}\). Each tested sequence \(r\) gets the weight \(\lambda\,a_r/N_{\rm exp}\) relative to the natural data, where \(a_r\) is its adjustment and \(N_{\rm exp}\) the number of tested sequences. The model is then trained on the combined, signed weights, which amounts to maximizing the likelihood of the natural sequences plus \(\lambda\) times the average of \(a_r \log p(y_r)\) over the tested ones. See [the derivation](../algorithms/analysis.md#experimental-reintegration).
-
-With strong negative adjustments, some combined pair frequencies can become negative; they are clipped to zero before the pseudocount is added. The model then departs from the formal objective, so very large \(\lambda\) values are not recommended.
+The natural and the tested sequences are merged into one weighted alignment: tested sequences with a positive adjustment pull the model toward them, those with a negative one push it away, and \(\lambda\) sets the weight of the whole experimental set relative to the natural alignment. The model is trained on this combined alignment with signed weights. The [objective and the weights](../quantities/derived.md#reintegration-objective) are defined in Theory. With strong negative adjustments, some combined frequencies can become negative and are clipped to zero, so very large \(\lambda\) values are not recommended.
 
 ## Example: chorismate mutase
 

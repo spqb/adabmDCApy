@@ -1,6 +1,6 @@
 # The anchor
 
-The **anchor** is the starting point of bmDCA training (`--anchor`, default `low-rank`). It is a Potts model that is coupled, unlike the profile, but still tractable: it can be fitted by exact maximum likelihood, sampled without Markov chains, and normalized exactly. It is fitted to the alignment before training. With PTT it replaces the profile at the bottom of the ladder, so the ladder needs fewer models. With PCD it is only the initial model: training starts from its parameters, with persistent chains drawn exactly from it.
+The **anchor** is the starting point of bmDCA training (`--anchor`, default `low-rank` on the command line; the Python `train_model` defaults to `profile`). It is a Potts model that is coupled, unlike the profile, but still tractable: it can be fitted by exact maximum likelihood, sampled without Markov chains, and normalized exactly. It is fitted to the alignment before training. With PTT it replaces the profile at the bottom of the ladder, so the ladder needs fewer models. With PCD it is only the initial model: training starts from its parameters, with persistent chains drawn exactly from it.
 
 The anchor combines two tractable models:
 
@@ -67,11 +67,13 @@ p(x, z) \propto \exp\Big( -\frac{\lvert z \rvert^2}{2} + \sum_i \big[ g_i(x_i) +
 
 This is a restricted Boltzmann machine (RBM) with Gaussian hidden units, visible fields \(g\) and weights \(W\). Categorical positions need no special treatment: each position interacts with \(z\) through its own vector \(W_i(a)\) per state. Its two conditional distributions are simple:
 
-- **Given \(z\), the positions are independent.** Each follows a profile-like distribution, tilted by the hidden units:
+**Given \(z\), the positions are independent.** Each follows a profile-like distribution, tilted by the hidden units:
+
 \[
 p(x_i = a \mid z) = \frac{e^{\,g_i(a) + z \cdot W_i(a)}}{\sum_b e^{\,g_i(b) + z \cdot W_i(b)}} .
 \]
-- **Given \(x\), \(z\) is Gaussian**, centred at the sequence's overlaps with the patterns: \(p(z \mid x) = \mathcal{N}\big(m(x), I_K\big)\).
+
+**Given \(x\), \(z\) is Gaussian**, centred at the sequence's overlaps with the patterns: \(p(z \mid x) = \mathcal{N}\big(m(x), I_K\big)\).
 
 Summing out the sequences instead leaves a distribution of the hidden units alone, the **latent density**:
 
@@ -144,7 +146,7 @@ where \(\mathbb{E}_z\) averages over \(p(z)\). Since \(\mathbb{E}[z \mid x] = m(
 
 The stopping rule reflects nearly flat directions of the likelihood. For a state seen in only one bump of \(p(z)\), a change of its weight can be compensated by its field, so the last stretch of the fit gains very little. The remaining gap is far below the difference between training and validation sequences.
 
-On BLAT (\(L = 215\), \(q = 21\), 128,000 sequences), the fit takes 9 s for \(K = 1\), 30 s for \(K = 2\) and about 12 minutes for \(K = 3\) on a GPU. The log-likelihood per site goes from −2.163 for the profile to −1.980, −1.874 and −1.812 for ranks 1, 2 and 3. Training prints the progress of the fit and its result before PTT starts.
+On BLAT (\(L = 215\), \(q = 21\), 128,000 sequences), the fit takes 9 s for \(K = 1\), 30 s for \(K = 2\) and about 12 minutes for \(K = 3\) on a GPU. The log-likelihood per site goes from −2.163 for the profile to −1.980, −1.874 and −1.812 for ranks 1, 2 and 3. Training prints the progress of the fit and its result before the first update.
 
 ## Sampling without Markov chains
 
@@ -280,26 +282,35 @@ On an RTX A5000, the setup takes 0.5 s for the single window above and 1.1 s for
 
 The sampler needs, for every box, an upper bound of \(F\) that it can sample from. A matching lower bound decides when a box is refined. Both come from bounds on the curvature of \(G\).
 
-1. **\(G\) is convex.** It is a sum of log-sum-exp functions of affine functions of \(z\). Its derivatives are averages under the conditionals \(p(x_i \mid z)\):
+**1. \(G\) is convex.** It is a sum of log-sum-exp functions of affine functions of \(z\). Its derivatives are averages under the conditionals \(p(x_i \mid z)\):
+
 \[
 \nabla G(z) = \sum_i \mathbb{E}_z[W_i], \qquad \nabla^2 G(z) = \sum_i \operatorname{Cov}_z[W_i].
 \]
-2. **Global curvature bound.** A random vector confined to a set of diameter \(D\) has variance at most \(D^2/4\) in every direction (Popoviciu's inequality). With \(D_i = \max_{a, b} \lvert W_i(a) - W_i(b) \rvert\), \(\operatorname{Cov}_z[W_i] \preceq \frac{D_i^2}{4} I\) for every \(z\).
-3. **Local curvature bound.** Let the box have centre \(c\) and half widths \(h_k\), and write \(z = c + d\). The conditionals at \(z\) are those at \(c\) tilted by \(e^{d \cdot W_i(a)}\), so their ratio is bounded state by state. With \(\mu_i = \mathbb{E}_c[W_i]\),
+
+**2. Global curvature bound.** A random vector confined to a set of diameter \(D\) has variance at most \(D^2/4\) in every direction (Popoviciu's inequality). With \(D_i = \max_{a, b} \lvert W_i(a) - W_i(b) \rvert\), \(\operatorname{Cov}_z[W_i] \preceq \frac{D_i^2}{4} I\) for every \(z\).
+
+**3. Local curvature bound.** Let the box have centre \(c\) and half widths \(h_k\), and write \(z = c + d\). The conditionals at \(z\) are those at \(c\) tilted by \(e^{d \cdot W_i(a)}\), so their ratio is bounded state by state. With \(\mu_i = \mathbb{E}_c[W_i]\),
+
 \[
 \delta_{ia} = \sum_k h_k \lvert W_{ik}(a) - \mu_{ik} \rvert, \qquad
 \rho_i = \sum_k h_k \big(\max_a W_{ik}(a) - \min_a W_{ik}(a)\big),
 \]
+
 Jensen's inequality and Hoeffding's lemma, applied to \(\mathbb{E}_c[e^{d \cdot W_i}]\), give
+
 \[
 e^{-\delta_{ia} - \rho_i^2/8} \;\le\; \frac{p(x_i = a \mid z)}{p(x_i = a \mid c)} \;\le\; e^{\delta_{ia}} .
 \]
+
 A covariance is at most the second moment about any point, and at least the weighted covariance under any smaller weights. Hence, for every \(z\) in the box,
+
 \[
 \sum_a w^-_{ia} \big(W_i(a) - \bar\mu_i\big)\big(W_i(a) - \bar\mu_i\big)^{\top}
 \;\preceq\; \operatorname{Cov}_z[W_i] \;\preceq\;
 \sum_a w^+_{ia} \big(W_i(a) - \mu_i\big)\big(W_i(a) - \mu_i\big)^{\top},
 \]
+
 with \(w^+_{ia} = p(a \mid c)\, e^{\delta_{ia}}\), \(w^-_{ia} = p(a \mid c)\, e^{-\delta_{ia} - \rho_i^2/8}\), and \(\bar\mu_i\) the \(w^-\)-weighted mean of \(W_i\). A position whose upper matrix has a larger trace than the global bound, as happens on large boxes, uses the global bound instead.
 
 Summing over positions gives matrices \(\Lambda^-_B \preceq \nabla^2 G \preceq \Lambda^+_B\) valid on the whole box. With \(s = \nabla F(c)\), Taylor's theorem gives
@@ -319,10 +330,12 @@ and the box has the following bounds.
 
 - **Tilted upper bound:** \(F(c + d) \le F(c) + s \cdot d + r^+_B\), with mass \(M_B\) as above.
 - **Lower bound:** \(F(c + d) \ge F(c) + s \cdot d - r^-_B\), with mass \(m_B = e^{-r^+_B - r^-_B} M_B \le \int_B e^F\).
-- **Flat upper bound**, for large boxes only. \(G\) reaches its maximum over a box at a vertex, and \(-\lvert z \rvert^2/2\) is largest at the point of the box closest to the origin, so
+**Flat upper bound**, for large boxes only. \(G\) reaches its maximum over a box at a vertex, and \(-\lvert z \rvert^2/2\) is largest at the point of the box closest to the origin, so
+
 \[
 F(z) \le U_B = \max_{v \in \text{vertices}} G(c + v) - \frac12 \sum_k \big(\max(\lvert c_k \rvert - h_k, 0)\big)^2 .
 \]
+
 A box whose flat mass \(\operatorname{vol}(B)\, e^{U_B}\) is smaller than its tilted mass proposes uniformly and accepts with probability \(e^{F(z) - U_B}\).
 
 Near the mass of \(p(z)\), \(\nabla^2 G\) nearly cancels the \(-I\) of the Gaussian in the directions that the data select, so \(F\) is almost flat there. The local matrices capture this, while the global bound does not: the global bound is about 15 on BLAT at rank 3, against at most 1.5 for the true curvature. With the local bounds, boxes are several times wider for the same tightness. That is what makes rank 3 affordable.

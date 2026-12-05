@@ -44,7 +44,6 @@ Most of the machinery of adabmDCA exists to protect that assumption or to check 
 | [Sampling](sampling.md) | Local samplers, plain MCMC and its mixing time, PTT generation and population renewal, the sampling plots, steered sampling |
 | [The anchor](anchor.md) | The tractable model at the bottom of the ladder: how it is fitted and sampled, and how it is restricted to Hamming windows |
 | [Diagnose a run](diagnostics.md) | Triage of a stalled or failed run, the failure catalogue, checks of a finished model, overfitting tests |
-| [Analysis](analysis.md) | Contacts, energies, mutation scores, entropy, reintegration |
 | [Benchmarks](benchmarks.md) | Measured behaviour on five families: what to expect and how the strategies compare |
 
 The exact formulas behind every reported quantity are in [Theory and definitions](../quantities/index.md).

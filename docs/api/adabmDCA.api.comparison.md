@@ -18,23 +18,41 @@ Compare generated sequences with an alignment on the principal components of the
 
 ```python
 pca_figure(
-    reference_scores,
-    generated_scores,
-    explained_variance_ratio=None,
-    components=(0, 1),
-    labels=('Natural', 'Generated'),
-    title=None,
-    figure=None,
-    dpi=192
+    reference_scores: 'ndarray',
+    generated_scores: 'ndarray',
+    explained_variance_ratio: 'ndarray | None' = None,
+    components: 'tuple[int, int]' = (0, 1),
+    labels: 'tuple[str, str]' = ('Natural', 'Generated'),
+    title: 'str | None' = None,
+    figure: 'Figure | None' = None,
+    dpi: 'int' = 192
 ) → Figure
 ```
 
 Scatter of two principal components with their marginal histograms, natural and generated superimposed.
 
 
+
+**Args:**
+
+ - <b>`reference_scores`</b>:  Natural sequences projected on the components, `(N, k)`.
+ - <b>`generated_scores`</b>:  Generated sequences projected on the same components, `(M, k)`.
+ - <b>`explained_variance_ratio`</b>:  Share of the variance carried by each component, shown on the axes.
+ - <b>`components`</b>:  Zero-based indices of the two components to plot.
+ - <b>`labels`</b>:  Legend labels of the natural and generated sequences.
+ - <b>`title`</b>:  Figure title; a default naming the components is used when omitted.
+ - <b>`figure`</b>:  Figure to draw on; a new one is created when omitted.
+ - <b>`dpi`</b>:  Resolution of a newly created figure.
+
+
+
+**Returns:**
+ The figure.
+
+
 ---
 
-<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/comparison.py#L81"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
+<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/comparison.py#L104"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
 
 ## <kbd>function</kbd> `compare_pca`
 
@@ -87,7 +105,7 @@ comparison.save_plots("comparison")
 
 ---
 
-<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/comparison.py#L40"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
+<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/comparison.py#L63"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
 
 ## <kbd>class</kbd> `PCAComparison`
 Natural and generated sequences on the principal components of the natural ones.
@@ -123,7 +141,7 @@ __init__(
 
 ---
 
-<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/comparison.py#L56"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
+<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/comparison.py#L79"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
 
 ### <kbd>method</kbd> `plot`
 
@@ -140,7 +158,7 @@ Scatter of two components (zero-based) with marginal histograms; returns the fig
 
 ---
 
-<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/comparison.py#L62"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
+<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/comparison.py#L85"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
 
 ### <kbd>method</kbd> `save_plots`
 

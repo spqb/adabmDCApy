@@ -17,14 +17,14 @@ lambda is the slope of E against CDE_sum **on equilibrium samples of the same mo
 
     E = c + lambda * CDE_sum    (ordinary least squares)
 
-It is a property of the model at the sampled temperature, not a universal constant (about 1.4 on RF00379, R² 0.55). Never reuse a lambda from another model, and never fit it on natural sequences: they are not at the model's equilibrium (training sequences sit lower in energy than samples).
+It is a property of the model at the sampled temperature, not a universal constant (in one run on RF00379, about 1.4 with R² 0.55). Never reuse a lambda from another model, and never fit it on natural sequences: they are not at the model's equilibrium (training sequences sit lower in energy than samples).
 
 **Every sampling run fits it.** It is printed at the end of `adabmDCA sample` and stored in `sampling.json`:
 
 ```bash
 adabmDCA sample -p model/ptt.h5 -d train.fasta -o samples          # PTT whenever ptt.h5 exists
 python -c "import json; print(json.load(open('samples/sampling.json'))['data']['local_lambda_fit'])"
-# {'lambda': 1.397, 'intercept': -50.03, 'r_squared': 0.546, 'n_samples': 2000}
+# e.g. {'lambda': 1.397, 'intercept': -50.03, 'r_squared': 0.546, 'n_samples': 10240}  (illustrative values)
 ```
 
 `energy_vs_cde.png` (with `--plot-sampling-logs`) shows the fit. From Python: `sample_sequences(...).local_lambda_fit`.
@@ -70,7 +70,7 @@ df = result.to_dataframe().sort_values("local_free_energy")   # best first
 
 ## What the correction does in practice
 
-On RF00379 (lambda 1.40 fitted on 2,000 converged PTT samples), scoring the 3,060 training sequences and 4,000 random mutants of four wild types:
+In one earlier experiment on RF00379 (lambda 1.40 fitted on 2,000 converged PTT samples), scoring the 3,060 training sequences and 4,000 random mutants of four wild types:
 
 - CDE correlates with the energy of training sequences (Pearson 0.78), so F reorders sequences rather than adding noise.
 - 84% of 5-substitution mutants and 99.9% of 10-substitution mutants scored above the 95th percentile of the training F, against 61% and 97% with an exact radius-one neighbourhood correction.

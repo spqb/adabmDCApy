@@ -115,7 +115,7 @@
 - [`support.ExactProfile`](./adabmDCA.steering.support.md#class-exactprofile): Suffix log partitions and independent samples from a constrained profile.
 - [`support.HammingBias`](./adabmDCA.steering.support.md#class-hammingbias): Reduced energy equal to weight times the distance from reference.
 - [`support.HammingWindow`](./adabmDCA.steering.support.md#class-hammingwindow): Inclusive substitution-distance bounds on an aligned reference.
-- [`support.Support`](./adabmDCA.steering.support.md#class-support)
+- [`support.Support`](./adabmDCA.steering.support.md#class-support): The hard constraints of steered sampling: an allowed alphabet and Hamming windows.
 
 ## Functions
 

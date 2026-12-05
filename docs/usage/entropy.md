@@ -55,7 +55,16 @@ Both values are in nats **per sequence**. Training logs report log-likelihoods *
 ## Related quantities
 
 - PTT training records the entropy and \(\log Z\) after every update (`history.csv`: `entropy`, `logz`), using the one-sided (forward) bridge instead of BAR. Use them to follow trends, and the `entropy` command for a final value.
-- PTT sampling with a reference alignment writes `logs/ptt.log`, with \(\log Z\), mean energy, entropy and data log-likelihood for **every model of the ladder**, from the profile to the final model.
+- PTT sampling with a reference alignment writes `logs/ptt.log`, with \(\log Z\), mean energy, entropy and data log-likelihood for **every model of the ladder**, from the anchor to the final model.
+
+For example, on RF00379 with the independent-site profile as anchor (`--anchor profile`), `ptt.log` gives one row per model of the ladder:
+
+| Model (training update) | 0 (profile) | 110 | 539 | 1098 | 2163 | 2475 (final) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Entropy (nats) | 125.9 | 122.6 | 109.7 | 102.6 | 95.5 | 94.0 |
+| Training-data log-likelihood per site | −0.924 | −0.821 | −0.701 | −0.644 | −0.591 | −0.581 |
+
+The couplings lower the entropy by 32 nats: the final model concentrates on a fraction \(e^{-32} \approx 10^{-14}\) of the sequence space that the profile spreads over, while raising the likelihood of the natural sequences.
 
 ## Entropy of a biased (steered) model
 

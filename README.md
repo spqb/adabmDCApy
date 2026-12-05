@@ -12,7 +12,7 @@
 - **estimate the entropy** and the normalization of the model;
 - **retrain** the model with experimental feedback on tested sequences.
 
-adabmDCA 2.1 is a major update of the Python implementation. It introduces equilibrium training and sampling with Parallel Trajectory Tempering (below), and rewrites the Monte Carlo samplers: optimized **Triton kernels on NVIDIA GPUs** and multithreaded **Numba kernels on CPUs** were 24–74× and 7–36× faster per sweep in the [reported benchmarks](https://spqb.github.io/adabmDCApy/algorithms/benchmarks/#sampling-kernels), while preserving the sampling distribution. It also runs on Apple GPUs using optimized Metal kernels, and offers both a command-line interface and a Python API. The Python package has its own version number.
+adabmDCA 2.1 is a major update of the Python implementation. It introduces equilibrium training and sampling with Parallel Trajectory Tempering (below), and rewrites the Monte Carlo samplers: optimized **Triton kernels on NVIDIA GPUs** and multithreaded **Numba kernels on CPUs** were 42–74× and 7–21× faster per sweep in the [reported benchmarks](https://spqb.github.io/adabmDCApy/algorithms/benchmarks/#sampling-kernels), while preserving the sampling distribution. It also runs on Apple GPUs using optimized Metal kernels, and offers both a command-line interface and a Python API. The Python package has its own version number.
 
 ## Equilibrium training with Parallel Trajectory Tempering
 
@@ -22,7 +22,7 @@ By default, the adabmDCA CLI trains and samples with **Parallel Trajectory Tempe
 
 CLI bmDCA training from scratch starts by default from a tractable **anchor** model instead of the profile (`--anchor`, default `low-rank`). The anchor is fitted to the data before training, sampled exactly and has a known normalization, like the profile, but it already captures part of the correlations. With PTT it sits at the bottom of the ladder, which then needs fewer models; with PCD it gives the initial parameters and chains. It builds on the exactly sampled low-rank models of [Béreux et al., ICLR 2025](https://proceedings.iclr.cc/paper_files/paper/2025/hash/4fe1859112230a032c7143a9adc3be78-Abstract-Conference.html).
 
-On three large protein families, plain Monte Carlo sampling of trained models did not reach equilibrium within 10,000 sweeps, while PTT samples reproduced every cluster of the data.
+In an earlier benchmark, plain Monte Carlo sampling did not reach a mixing time within 10,000 sweeps on three of six families, and on one of them it missed a whole cluster that PTT samples reproduced.
 
 ## Features
 
@@ -42,7 +42,7 @@ uv tool install adabmDCA            # or: python -m pip install adabmDCA
 adabmDCA --help
 ```
 
-Without a GPU, add the `cpu` extra for compiled multithreaded samplers, 7–36× faster per sweep:
+Without a GPU, add the `cpu` extra for compiled multithreaded samplers, 7–21× faster per sweep:
 
 ```bash
 uv tool install 'adabmDCA[cpu]'     # or: python -m pip install 'adabmDCA[cpu]'

@@ -22,7 +22,7 @@ uv tool install 'adabmDCA[cpu]'
 python -m pip install 'adabmDCA[cpu]'
 ```
 
-It adds [Numba](https://numba.pydata.org/) and enables compiled, multithreaded sampling kernels, which the package then uses automatically on CPU. They need no compiler, give the same result for a given seed whatever the number of threads, and are 7–36× faster per sweep than the plain PyTorch samplers (see [Benchmarks](algorithms/benchmarks.md#sampling-kernels)). They use as many threads as PyTorch (`torch.set_num_threads`).
+It adds [Numba](https://numba.pydata.org/) and enables compiled, multithreaded sampling kernels, which the package then uses automatically on CPU. They need no compiler, give the same result for a given seed whatever the number of threads, and are 7–21× faster per sweep than the plain PyTorch samplers (see [Benchmarks](algorithms/benchmarks.md#sampling-kernels)). They use as many threads as PyTorch (`torch.set_num_threads`).
 
 ## Choose a device
 

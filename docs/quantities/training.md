@@ -14,7 +14,7 @@ s = \left|\frac{\sum_k (d_k-\bar d)(m_k-\bar m)}{\sum_k (d_k-\bar d)^2}\right| .
 
 `pearson` is \(r\): how well the pattern of correlations is reproduced, 1 at best. `slope` is \(s\), the least-squares slope of model on data: whether the amplitude is right, 1 at best. A high Pearson with a slope well below 1 means the model reproduces the pattern of correlations but too weakly. `pearson_val` and `slope_val` compare the same chains with the validation data.
 
-Both are computed from a finite population of chains, so they fluctuate from update to update (standard deviation about 0.002 at 10 sweeps on bkace) and are biased low for small populations. Compare Pearson values only at equal sample size.
+Both are computed from a finite population of chains, so they fluctuate from update to update and are biased low for small populations. Compare Pearson values only at equal sample size.
 
 ## Likelihood and entropy
 
@@ -42,7 +42,7 @@ K_{\rm pred} = \tfrac12\,(\eta_h, \eta_J)\;F\;(\eta_h, \eta_J)^{\mathsf T},
 F = \begin{pmatrix}\operatorname{Var}u_h & \operatorname{Cov}(u_h,u_J)\\ \operatorname{Cov}(u_h,u_J) & \operatorname{Var}u_J\end{pmatrix},
 \]
 
-with variances over the endpoint chains: \(F\) is the Fisher information restricted to the two directions. The predicted likelihood gain is linear in the rates, \(\eta_h\|g_h\|^2 + \eta_J\|g_J\|^2\). The optimizer maximizes it subject to \(K_{\rm pred} \le\) `--ptt-trust-radius` (0.01) and \(a_h, a_J \le 1\). Because \(F\) keeps the off-diagonal term, correlated field and coupling steps are treated jointly. With the raw gradients above the correlation is structural, \(\sum_{j,b} g_J(i,a;j,b) = (L-1)\,g_h(i,a)\): when the constraint binds, the optimum has \(a_h < 0\) and the field rate goes to its floor.
+with variances over the endpoint chains: \(F\) is the Fisher information restricted to the two directions. The predicted likelihood gain is linear in the rates, \(\eta_h\|g_h\|^2 + \eta_J\|g_J\|^2\). The optimizer maximizes it subject to \(K_{\rm pred} \le\) `--ptt-trust-radius` (0.01) and \(a_h, a_J \le 1\). Because \(F\) keeps the off-diagonal term, correlated field and coupling steps are treated jointly. With the raw gradients above the correlation is structural, \(\sum_{j,b} g_J(i,a;j,b) = (L-1)\,g_h(i,a)\): when the constraint binds, the unconstrained optimum has \(a_h < 0\) and the field rate is clamped to its floor (10⁻¹²).
 
 By default, with PTT and PCD alike (`--no-centered-gradient` turns it off), the gradients are those of the energy written in \(x - \mu\), with \(\mu = (f + p)/2\), mapped back to the original parameters:
 
