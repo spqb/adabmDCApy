@@ -21,6 +21,8 @@ python -c "import torch; print(torch.cuda.is_available(), torch.backends.mps.is_
 
 - The `cpu` extra installs Numba for compiled multithreaded CPU samplers (7 to 21 times faster per sweep). Install it on any machine without an NVIDIA GPU.
 - `--device auto` (the default everywhere) picks CUDA, then Apple `mps`, then CPU. NVIDIA GPUs use Triton kernels; Apple GPUs use Metal kernels with PyTorch 2.7+.
+- For a new training run, prefer `--nchains 2048` on CPU or MPS. On CUDA, use the default of 10,240 chains. With `--device auto`, follow the recommendation for the device it selects.
+- For PTT with 2,048 chains, also set `--ptt-reservoir-size 10240` to shorten reservoir collection. The default reservoir holds 20,480 configurations at this chain count.
 - From a clone of the repository: `uv sync --locked` and prefix commands with `uv run`.
 
 ## The standard workflow
@@ -42,8 +44,9 @@ adabmDCA preprocess family.sto -o family.fasta --remove-insertions --remove-dupl
 # 2. Homology-aware split: writes family.train.fasta, family.test.fasta, family.split.json
 adabmDCA split-data family family.fasta
 
-# 3. Train bmDCA with PTT, starting from the anchor (default); with -v it stops at the best validation log-likelihood
-adabmDCA train -d family.train.fasta -v family.test.fasta -o model
+# 3. Train bmDCA with PTT from the default anchor, with early stopping on validation log-likelihood.
+# CPU or MPS example. On CUDA, omit --nchains and --ptt-reservoir-size.
+adabmDCA train -d family.train.fasta -v family.test.fasta -o model --nchains 2048 --ptt-reservoir-size 10240
 
 # 4. Validate the model by sampling it, with diagnostic plots
 adabmDCA sample -p model/ptt.h5 -d family.train.fasta -v family.test.fasta --plot-sampling-logs -o samples

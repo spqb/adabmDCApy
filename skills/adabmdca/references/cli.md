@@ -35,7 +35,8 @@ Writes `<prefix>.train.fasta`, `<prefix>.test.fasta`, `<prefix>.split.json`. Clu
 ## train
 
 ```bash
-adabmDCA train -d train.fasta -v validation.fasta -o model --no-progress > train.out 2>&1 &
+# CPU or MPS. On CUDA, omit --nchains and --ptt-reservoir-size.
+adabmDCA train -d train.fasta -v validation.fasta -o model --nchains 2048 --ptt-reservoir-size 10240 --no-progress > train.out 2>&1 &
 ```
 
 Default: bmDCA, PTT, 10240 chains, 10 Metropolized Gibbs sweeps per exchange round, lr 0.01, adaptive optimizer. With `-v` training stops at the validation plateau; without it at Pearson `--target` 0.95.
@@ -50,7 +51,7 @@ Default: bmDCA, PTT, 10240 chains, 10 Metropolized Gibbs sweeps per exchange rou
 | `--strategy` | `ptt` | `ptt` or `pcd` |
 | `--anchor` | `low-rank` | bmDCA from scratch: starting model, also `tree-low-rank`, `tree` or `profile`; the ladder bottom with PTT, the initial parameters and chains with PCD |
 | `--anchor-rank` | 2 | Hidden units of the low-rank anchors, 1 to 3 |
-| `--nchains` | 10240 | Chains (per replica with PTT) |
+| `--nchains` | 10240 | Chains (per replica with PTT). Prefer 2048 on CPU or MPS and the default on CUDA. |
 | `--nsweeps` | 10 | Sweeps per update (PCD) or per exchange round (PTT) |
 | `--sampler` | `metropolized_gibbs` | `gibbs`, `metropolis` |
 | `--lr` | 0.01 | Learning rate (upper bound for the adaptive PTT optimizer) |
@@ -79,6 +80,7 @@ PTT has about thirty `--ptt-*` options; the defaults rarely need changing. The o
 | `--ptt-validation-window` | 100 | Updates per compared window |
 | `--ptt-validation-min-gain` | 0 | Minimal gain between windows |
 | `--ptt-target-acceptance` | 0.25 | Swap acceptance that triggers a snapshot insertion |
+| `--ptt-reservoir-size` | max(20480, 2 × nchains) | Reservoir population, at least as large as `--nchains`. With 2048 chains, prefer 10240 to shorten collection. |
 | `--ptt-optimizer` | `adaptive` | `sgd` uses the fixed `--lr` |
 | `--ptt-trust-radius` | 0.01 | Max KL per update (adaptive optimizer) |
 | `--ptt-max-recoveries` | 3 | Learning-rate halvings after mixing failures before stopping |

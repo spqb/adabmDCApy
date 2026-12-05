@@ -54,11 +54,13 @@ Function forms take `model=` a `DCAModel` or a path: `score_sequences(seqs, mode
 
 ## Train
 
+For a new run on CPU or MPS, prefer `n_chains=2048`. With PTT, also set `PTTConfig(reservoir_size=10240)` to shorten reservoir collection. On CUDA, use the defaults of 10,240 chains and a 20,480-configuration reservoir.
+
 ```python
-result = train_model(
+result = train_model(  # CPU or MPS example
     "train.fasta", validation_path="validation.fasta", alphabet="rna",
-    ptt=PTTConfig(validation_stop=True), anchor="low-rank",   # the CLI default; see SKILL.md
-    output_dir="model", label="run1", device="auto", seed=0,
+    ptt=PTTConfig(validation_stop=True, reservoir_size=10240), anchor="low-rank",
+    output_dir="model", label="run1", device="auto", n_chains=2048, seed=0,
 )
 result.stop_reason, result.converged, result.gradient_steps, result.sweeps
 result.partition_estimate          # log Z of the final model and its provenance
@@ -72,7 +74,7 @@ A `TrainingConfig` gathers all training values; when passed as `config=` it is a
 
 ```python
 config = TrainingConfig(model_type="eaDCA", n_chains=2048, n_sweeps=10, max_gradient_steps=20000,
-                        ptt=PTTConfig(validation_stop=True, activation="adaptive"))
+                        ptt=PTTConfig(validation_stop=True, activation="adaptive", reservoir_size=10240))
 result = train_model("train.fasta", config=config, validation_path="validation.fasta", output_dir="model_ea")
 
 from dataclasses import replace                                # resume PTT with a larger budget
