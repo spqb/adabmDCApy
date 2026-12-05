@@ -635,7 +635,7 @@ prepare_sampling_ladder(n_chains: 'int') → None
 
 Rebuild the full ladder for generation, with fresh chains drawn from the profile.
 
-The generation ladder is the training ladder: the exact profile, every update flagged `ptt` during training, and the final endpoint. This switches the sampler to generation mode and starts birth tracking, as `measure_renewal` requires.
+The generation ladder contains the exact profile, every update flagged `ptt` during training, and the final endpoint. This switches the sampler to generation mode and starts birth tracking, as `measure_renewal` requires.
 
 
 

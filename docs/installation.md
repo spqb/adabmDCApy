@@ -22,7 +22,7 @@ uv tool install 'adabmDCA[cpu]'
 python -m pip install 'adabmDCA[cpu]'
 ```
 
-It adds [Numba](https://numba.pydata.org/) and enables compiled, multithreaded sampling kernels, which the package then uses automatically on CPU. They need no compiler, give the same result for a given seed whatever the number of threads, and are 7–21× faster per sweep than the plain PyTorch samplers (see [Benchmarks](algorithms/benchmarks.md#sampling-kernels)). They use as many threads as PyTorch (`torch.set_num_threads`).
+It adds [Numba](https://numba.pydata.org/) and enables compiled sampling kernels, which the package then uses automatically on CPU. They need no compiler and give the same result for a given seed whatever the number of threads. With a compatible threading layer, they follow the PyTorch thread count (`torch.set_num_threads`). The [benchmarked parallel kernels](algorithms/benchmarks.md#sampling-kernels) were 7–21× faster per sweep than the plain PyTorch samplers.
 
 ## Choose a device
 
@@ -73,8 +73,9 @@ These change how the sampling kernels are selected. They never change the sample
 | `ADABMDCA_NUMBA=0` | Use the PyTorch samplers on CPU even when Numba is installed |
 | `ADABMDCA_NUMBA_SWAPS=0` | Disable fused movement on fixed seven-model CPU PTT sampling ladders, retaining Numba local and exchange kernels |
 | `ADABMDCA_MPS=0` | Use the original PyTorch samplers on MPS instead of fused Metal kernels |
-| `ADABMDCA_NUMBA_PIN=1` | Pin each Numba thread to its own core. Can help on idle multi-chiplet CPUs (AMD Zen), can hurt when other work shares the cores: measure before relying on it |
 | `ADABMDCA_SPARSE=0` | Always use the dense kernels, even for sparse coupling graphs |
+
+On CPU, the samplers use Numba automatically when installed. The kernels run in parallel with TBB or OpenMP and use serial JIT compilation with workqueue. On macOS the default is serial JIT compilation to avoid OpenMP runtime conflicts with PyTorch. To enable parallelism on macOS, install TBB and set `NUMBA_THREADING_LAYER=tbb` before starting Python.
 
 ## Install from source
 

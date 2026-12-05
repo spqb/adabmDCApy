@@ -361,8 +361,7 @@ def load_archive(cls, path, *, device="cpu", mode="generate", seed=None):
             result.models = [{k: v.to(target) for k, v in p.items()} for p in models]
             result.chains = [c.to(target) for c in populations]
             result.lineage = result.lineage.to(target)
-            for key in ("reservoir", "temporary", "held", "recovery_points", "profile_params", "ptt_checkpoints",
-                        "lag_memory"):
+            for key in ("reservoir", "temporary", "held", "recovery_points", "profile_params", "lag_memory"):
                 setattr(result, key, _tree_to_device(getattr(result, key), target))
             if result.anchor is not None:
                 result.anchor = result.anchor.to(target)

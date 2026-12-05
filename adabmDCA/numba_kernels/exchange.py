@@ -14,13 +14,13 @@ from __future__ import annotations
 
 import numpy as np
 import torch
-from numba import njit, prange
+from numba import prange
 
-from adabmDCA.numba_kernels.threads import set_kernel_threads
+from adabmDCA.numba_kernels.threads import kernel_jit, set_kernel_threads
 from adabmDCA.statmech import couplings_are_symmetric
 
 
-@njit(cache=True, fastmath=True, parallel=True)
+@kernel_jit(fastmath=True)
 def _exchange_kernel(lower_bias, lower_couplings, upper_bias, upper_couplings, lower_states, upper_states,
                      symmetric, block, output):
     n, length = lower_states.shape
@@ -47,7 +47,7 @@ def _exchange_kernel(lower_bias, lower_couplings, upper_bias, upper_couplings, l
                                   - upper_bias[i, y[i]] + lower_bias[i, y[i]] + 0.5 * field + weight * pairs)
 
 
-@njit(cache=True, fastmath=True, parallel=True)
+@kernel_jit(fastmath=True)
 def _sparse_energies(states, bias, nbr_ptr, nbrs, blocks, symmetric, output):
     """Energies ``-sum h - 1/2 sum J`` from the sparse layout of the sampling kernels.
 

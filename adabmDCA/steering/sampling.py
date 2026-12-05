@@ -272,7 +272,8 @@ def _make_ladder(config, backend, params, support, beta, fields, weights, ptt):
                   and (point["step"] != 0 or (anchor is not None and exact_anchor is None))]
         for point in usable:
             label = "restricted archive anchor" if point["step"] == 0 else f"archive step {point['step']}"
-            ladder.append(_Rung(PottsKernel(point["params"], support), 1, empty, zero, label))
+            point_params = {key: value.to(target.device) for key, value in point["params"].items()}
+            ladder.append(_Rung(PottsKernel(point_params, support), 1, empty, zero, label))
     endpoint_is_anchor = anchor is not None and backend.model_version == 0
     if exact_anchor is None or not endpoint_is_anchor:
         label = "restricted archive anchor" if endpoint_is_anchor else "trained endpoint"

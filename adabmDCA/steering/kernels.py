@@ -10,10 +10,11 @@ try:
     from numba import njit, prange
 except ImportError:
     njit = None
-
+else:
+    from adabmDCA.numba_kernels.threads import kernel_jit
 
 if njit is not None:
-    @njit(parallel=True, cache=True)
+    @kernel_jit()
     def _masked_gibbs(states, fields, rows, increments, allowed, minimum, maximum, totals, sites, uniforms):
         length, q = fields.shape
         for chain in prange(len(states)):
@@ -42,7 +43,7 @@ if njit is not None:
                 for k in range(len(minimum)):
                     totals[chain, k] += increments[site, chosen, k] - increments[site, old, k]
 
-    @njit(parallel=True, cache=True)
+    @kernel_jit()
     def _energy(states, fields, rows):
         result = np.empty(len(states), dtype=np.float64)
         for chain in prange(len(states)):

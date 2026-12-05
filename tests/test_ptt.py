@@ -944,8 +944,14 @@ def test_generation_retains_endpoint_when_mixing_is_unresolved(tmp_path, monkeyp
     assert all(path.is_file() for path in artifacts.values())
 
 
-def test_flagged_checkpoints_survive_compression_archive_and_rollback(tmp_path):
-    backend = PTTSampler(profile(), tokens="AB", n_chains=12,
+@pytest.mark.parametrize("device", [
+    "cpu",
+    pytest.param("cuda", marks=pytest.mark.skipif(not torch.cuda.is_available(), reason="Requires CUDA")),
+    pytest.param("mps", marks=pytest.mark.skipif(not torch.backends.mps.is_available(), reason="Requires MPS")),
+])
+def test_flagged_checkpoints_survive_compression_archive_and_rollback(tmp_path, device):
+    params = profile(dtype=torch.float32 if device == "mps" else torch.float64)
+    backend = PTTSampler({key: value.to(device) for key, value in params.items()}, tokens="AB", n_chains=12,
                          config=PTTConfig(mixing_thermalization_rounds=2, reservoir_size=24))
     backend.model_version = 1
     backend.acceptance = [0.4]
@@ -956,6 +962,7 @@ def test_flagged_checkpoints_survive_compression_archive_and_rollback(tmp_path):
     assert backend.update_replica_chain()
     flagged = backend.endpoint_params()
     assert [p["step"] for p in backend.ptt_checkpoints] == [0, 2]
+    assert all(value.device.type == "cpu" for p in backend.ptt_checkpoints for value in p["params"].values())
     point = backend.capture_state()
     backend.model_version = 3
     backend.acceptance[-1] = 0.2
@@ -965,10 +972,12 @@ def test_flagged_checkpoints_survive_compression_archive_and_rollback(tmp_path):
     with h5py.File(archive) as handle:
         assert list(handle["ptt_checkpoints"]) == ["0", "2"]
         assert handle["ptt_checkpoints/2"].attrs["flag"] == "ptt"
-    loaded = PTTSampler.from_archive(archive)
+    loaded = PTTSampler.from_archive(archive, device=device, mode="resume")
+    assert all(value.device.type == "cpu" for p in loaded.ptt_checkpoints for value in p["params"].values())
     loaded.prepare_sampling_ladder(7)
     assert loaded.sampling_steps == [0, 2, 3]
     assert loaded.reservoir is None
+    assert all(value.device == backend.device for model in loaded.models for value in model.values())
     torch.testing.assert_close(loaded.models[1]["bias"], flagged["bias"])
     assert all(len(chains) == 7 for chains in loaded.chains)
     backend.ptt_checkpoints.append({"step": 3, "params": backend.endpoint_params()})

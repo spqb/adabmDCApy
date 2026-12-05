@@ -33,7 +33,7 @@ from adabmDCA.numba_kernels.random import (
     uniform,
 )
 from adabmDCA._tensor_cache import cached, sparse_kernels_enabled
-from adabmDCA.numba_kernels.threads import set_kernel_threads
+from adabmDCA.numba_kernels.threads import kernel_jit, set_kernel_threads
 
 METHODS = ("gibbs", "metropolis", "metropolized_gibbs")
 
@@ -130,7 +130,7 @@ def _metropolized_gibbs_choose(field, q, beta, old, seed, t, stream):
 # the same arithmetic on the non-zero couplings and draw the same random numbers.
 
 
-@njit(cache=True, fastmath=True, parallel=True)
+@kernel_jit(fastmath=True)
 def _gibbs_kernel(states, biases, transposed_stack, seed, first_step, steps, sites, beta, block):
     num_replicas, n, length = states.shape
     q = biases.shape[2]
@@ -146,7 +146,7 @@ def _gibbs_kernel(states, biases, transposed_stack, seed, first_step, steps, sit
                 x[chain, site] = _gibbs_choose(field, q, beta, seed, t, r * n + chain)
 
 
-@njit(cache=True, fastmath=True, parallel=True)
+@kernel_jit(fastmath=True)
 def _gibbs_sparse_kernel(states, biases, nbr_ptr, nbrs, coupling_blocks, seed, first_step, steps, sites, beta, block):
     num_replicas, n, length = states.shape
     q = biases.shape[2]
@@ -162,7 +162,7 @@ def _gibbs_sparse_kernel(states, biases, nbr_ptr, nbrs, coupling_blocks, seed, f
                 x[chain, site] = _gibbs_choose(field, q, beta, seed, t, r * n + chain)
 
 
-@njit(cache=True, fastmath=True, parallel=True)
+@kernel_jit(fastmath=True)
 def _metropolis_kernel(states, biases, coupling_stack, seed, first_step, steps, sites, beta, block):
     num_replicas, n, length = states.shape
     q = biases.shape[2]
@@ -186,7 +186,7 @@ def _metropolis_kernel(states, biases, coupling_stack, seed, first_step, steps, 
                     x[chain, site] = new
 
 
-@njit(cache=True, fastmath=True, parallel=True)
+@kernel_jit(fastmath=True)
 def _metropolis_sparse_kernel(states, biases, nbr_ptr, nbrs, coupling_blocks, seed, first_step, steps, sites, beta,
                               block):
     num_replicas, n, length = states.shape
@@ -210,7 +210,7 @@ def _metropolis_sparse_kernel(states, biases, nbr_ptr, nbrs, coupling_blocks, se
                     x[chain, site] = new
 
 
-@njit(cache=True, fastmath=True, parallel=True)
+@kernel_jit(fastmath=True)
 def _metropolized_gibbs_kernel(states, biases, transposed_stack, seed, first_step, steps, sites, beta, block):
     num_replicas, n, length = states.shape
     q = biases.shape[2]
@@ -226,7 +226,7 @@ def _metropolized_gibbs_kernel(states, biases, transposed_stack, seed, first_ste
                 x[chain, site] = _metropolized_gibbs_choose(field, q, beta, x[chain, site], seed, t, r * n + chain)
 
 
-@njit(cache=True, fastmath=True, parallel=True)
+@kernel_jit(fastmath=True)
 def _metropolized_gibbs_sparse_kernel(states, biases, nbr_ptr, nbrs, coupling_blocks, seed, first_step, steps, sites,
                                       beta, block):
     num_replicas, n, length = states.shape
@@ -243,7 +243,7 @@ def _metropolized_gibbs_sparse_kernel(states, biases, nbr_ptr, nbrs, coupling_bl
                 x[chain, site] = _metropolized_gibbs_choose(field, q, beta, x[chain, site], seed, t, r * n + chain)
 
 
-@njit(cache=True, parallel=True)
+@kernel_jit()
 def _profile_kernel(cdf, n, seed):
     length, q = cdf.shape
     states = np.empty((n, length), dtype=np.int32)

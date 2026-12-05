@@ -23,7 +23,7 @@ adabmDCA sample -p model/ptt.h5 -d family.train.fasta -v family.test.fasta \
                 --plot-sampling-logs -o samples
 ```
 
-The first command keeps close homologues on the same side of the split. The second trains a fully connected model and stops when the likelihood of the held-out sequences no longer improves. The third generates as many sequences as the training chains (10,240 by default) from the trained model, checks that the sampler has equilibrated, and writes a set of diagnostic plots comparing them with the natural sequences. [Use the package](usage/index.md) walks through each step.
+The first command assigns whole clusters to training or validation to reduce redundancy between the sets. The second trains a fully connected model and stops when the likelihood of the held-out sequences no longer improves. The third generates as many sequences as the training chains (10,240 by default) from the trained model, checks that the sampler has equilibrated, and writes a set of diagnostic plots comparing them with the natural sequences. [Use the package](usage/index.md) walks through each step.
 
 ## Training and sampling with PTT
 

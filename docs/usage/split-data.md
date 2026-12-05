@@ -1,6 +1,6 @@
 # Split an alignment · `split-data`
 
-Create a training set and a held-out test set in which close homologues are kept on the same side:
+Split an alignment into training and held-out test sets by grouping similar sequences:
 
 ```bash
 adabmDCA split-data family family.fasta
@@ -16,7 +16,7 @@ The price is that the held-out sequences are, by construction, somewhat farther 
 
 ## Methods
 
-**`clustering` (default).** Sequences are grouped into clusters at `--identity` minimum sequence identity (default 0.8), and whole clusters are assigned to training or test until the training set holds about `--train-fraction` of the sequences (default 0.8). No sequence is discarded; because clusters are indivisible, the actual fraction can differ from the target. At least two clusters are needed. When the `mmseqs` executable is on the `PATH` and the alignment has at least 100 sequences, clustering uses MMseqs2 `easy-cluster`; otherwise, or if MMseqs2 fails, identities are computed position by position on the aligned sequences (gaps included) on the selected `--device`. The two backends define identity differently (MMseqs2 aligns the sequences again), so the clusters can differ slightly.
+**`clustering` (default).** The method uses `--identity` (default 0.8) to form clusters and assigns whole clusters to training or test until the training set holds about `--train-fraction` of the sequences (default 0.8). This reduces redundancy while allowing the same subfamily to be represented in both sets. Pairs in different clusters can still share identity above the threshold. All sequences are retained. Because clusters are indivisible, the actual fraction can differ from the target. At least two clusters are needed. When the `mmseqs` executable is on the `PATH` and the alignment has at least 100 sequences, clustering uses MMseqs2 `easy-cluster`. Otherwise, or if MMseqs2 fails, identities are computed position by position on the aligned sequences (gaps included) on the selected `--device`. The two backends define identity differently (MMseqs2 aligns the sequences again), so the clusters can differ slightly.
 
 **`cobalt`.** Follows [Petti and Eddy (2022)](https://doi.org/10.1371/journal.pcbi.1009492) and enforces hard limits: no training–test pair above `-t1` identity (default 0.5), no test–test pair above `-t2` (0.5), no training–training pair above `-t3` (1.0, no limit). Sequences that cannot be placed are discarded. `--bestof N` tries N random orders and keeps the split with the largest product of set sizes; `--maxtrain` and `--maxtest` cap the set sizes.
 

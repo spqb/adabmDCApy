@@ -9,10 +9,10 @@ import os
 
 import numpy as np
 import torch
-from numba import njit, prange
+from numba import prange
 
 from adabmDCA.numba_kernels import is_numba_available
-from adabmDCA.numba_kernels.threads import set_kernel_threads
+from adabmDCA.numba_kernels.threads import kernel_jit, set_kernel_threads
 
 
 def swaps_available(sampler, birth, memory):
@@ -33,7 +33,7 @@ def swaps_available(sampler, birth, memory):
                for value, dtypes in ((birth, (torch.int64,)), (memory, (torch.float32, torch.float64))))
 
 
-@njit(cache=True, parallel=True)
+@kernel_jit()
 def _move_pair(x0, x1, x, log_a, log_u, order0, order1, ids0, ids1, ids,
                birth0, birth1, birth, memory0, memory1, memory, flags):
     accepted = 0

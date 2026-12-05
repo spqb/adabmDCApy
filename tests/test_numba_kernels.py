@@ -1,6 +1,8 @@
 """Numba CPU kernels: exact distributions, determinism, explicit sites, replica stacks and dispatch."""
 
 import os
+import subprocess
+import sys
 from itertools import product
 
 import pytest
@@ -47,6 +49,43 @@ def distance_to_exact(final, params):
     index = (final.long() * num_states ** torch.arange(length - 1, -1, -1)).sum(1)
     histogram = torch.bincount(index, minlength=len(exact)).double() / len(final)
     return 0.5 * float((histogram - exact).abs().sum())
+
+
+def test_cpu_dispatch_with_workqueue_uses_serial_numba():
+    # Numba selects its threading layer once per process. Isolate the regression
+    # check so an unsafe parallel call cannot terminate the rest of the suite.
+    code = """
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
+import numba
+import torch
+
+from adabmDCA.cuda_kernels.sampling import prepare_sampler
+
+sample = prepare_sampler("gibbs", torch.device("cpu"))
+assert sample.__module__ == "adabmDCA.numba_kernels.sampling"
+params = {"bias": torch.zeros(4, 3), "coupling_matrix": torch.zeros(4, 3, 4, 3)}
+chains = torch.nn.functional.one_hot(torch.zeros(400, 4, dtype=torch.long), 3).float()
+barrier = Barrier(2)
+
+def run():
+    barrier.wait()
+    return sample(chains.clone(), params, 3)
+
+with ThreadPoolExecutor(max_workers=2) as pool:
+    first, second = pool.submit(run), pool.submit(run)
+    assert first.result().shape == second.result().shape == chains.shape
+
+try:
+    numba.threading_layer()
+except ValueError:
+    pass
+else:
+    raise AssertionError("The serial kernels initialized a parallel runtime")
+"""
+    env = {**os.environ, "NUMBA_THREADING_LAYER": "workqueue", "ADABMDCA_NUMBA": "1"}
+    subprocess.run([sys.executable, "-c", code], env=env, check=True, timeout=60)
 
 
 @pytest.mark.parametrize("dtype", [torch.float32, torch.float64])

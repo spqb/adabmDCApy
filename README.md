@@ -42,7 +42,7 @@ uv tool install adabmDCA            # or: python -m pip install adabmDCA
 adabmDCA --help
 ```
 
-Without a GPU, add the `cpu` extra for compiled multithreaded samplers, 7–21× faster per sweep:
+Without a GPU, add the `cpu` extra for compiled Numba samplers. The parallel kernels were 7–21× faster per sweep in the benchmarks:
 
 ```bash
 uv tool install 'adabmDCA[cpu]'     # or: python -m pip install 'adabmDCA[cpu]'
@@ -77,7 +77,7 @@ adabmDCA dms      -d $D/RF00379_validation.fasta -p model/params.dat.gz -o mutat
 adabmDCA entropy  -p model/ptt.h5 -o entropy
 ```
 
-For your own alignment, `adabmDCA preprocess` cleans FASTA or Stockholm files, and `adabmDCA split-data family family.fasta` creates a training/validation split that keeps close homologues on the same side.
+For your own alignment, `adabmDCA preprocess` cleans FASTA or Stockholm files, and `adabmDCA split-data family family.fasta` assigns whole clusters to training or validation to reduce redundancy between the sets.
 
 A finished training run is not yet a validated model. Read the plots written by `sample --plot-sampling-logs`: the generated sequences should reproduce the training Pearson and cover every cluster of the data. `adabmDCA <command> --help` lists every option of a command.
 

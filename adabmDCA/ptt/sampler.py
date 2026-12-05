@@ -96,8 +96,8 @@ class PartitionEstimate:
 
 
 
-def _clone(params):
-    return {key: value.detach().clone() for key, value in params.items()}
+def _clone(params, *, device=None):
+    return {key: value.detach().to(device=device, copy=True) for key, value in params.items()}
 
 
 
@@ -215,7 +215,8 @@ class PTTSampler:
             raise InputValidationError("PTT anchor probabilities underflow at the selected precision.")
         self.models = [_clone(params), _clone(params)]
         self.profile_params = _clone(params)
-        self.ptt_checkpoints = [{"step": 0, "params": _clone(params)}]
+        # These snapshots are used to rebuild the generation ladder.
+        self.ptt_checkpoints = [{"step": 0, "params": _clone(params, device="cpu")}]
         self.ptt_checkpoints_complete = True
         self.optimizer_state = None
         self.total_models = 2
@@ -370,9 +371,9 @@ class PTTSampler:
     def prepare_sampling_ladder(self, n_chains: int) -> None:
         """Rebuild the full ladder for generation, with fresh chains drawn from the profile.
 
-        The generation ladder is the training ladder: the exact profile, every
-        update flagged ``ptt`` during training, and the final endpoint. This
-        switches the sampler to generation mode and starts birth tracking, as
+        The generation ladder contains the exact profile, every update flagged
+        ``ptt`` during training, and the final endpoint. This switches the
+        sampler to generation mode and starts birth tracking, as
         :meth:`measure_renewal` requires.
 
         Args:
@@ -389,13 +390,13 @@ class PTTSampler:
             )
         points = list(self.ptt_checkpoints)
         if not points or points[-1]["step"] != self.model_version:
-            points.append({"step": self.model_version, "params": self.endpoint_params()})
+            points.append({"step": self.model_version, "params": self.models[-1]})
         # The initial profile alone is exact; duplicate it internally so the
         # existing two-replica exchange machinery also handles zero updates.
         if len(points) == 1:
             points.append(points[0])
         self.sampling_steps = [point["step"] for point in points]
-        self.models = [_clone(point["params"]) for point in points]
+        self.models = [_clone(point["params"], device=self.device) for point in points]
         self._replica_params_cache = None
         self.active_start = 0
         self.reservoir = self.temporary = self.held = None
@@ -1454,7 +1455,7 @@ class PTTSampler:
 
     def _insert_temporary(self, acc, details, *, local_sweeps, is_cancelled, on_progress):
         """Flag the endpoint as a checkpoint and insert the stored snapshot below it."""
-        self.ptt_checkpoints.append({"step": self.model_version, "params": self.endpoint_params()})
+        self.ptt_checkpoints.append({"step": self.model_version, "params": _clone(self.models[-1], device="cpu")})
         self.events.append({"kind": "checkpoint_flagged", "model_version": self.model_version,
                             "acceptance": acc, "flag": "ptt", **details})
         self.models.insert(len(self.models) - 1, self.temporary["params"])

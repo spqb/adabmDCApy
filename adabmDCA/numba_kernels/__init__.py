@@ -1,10 +1,10 @@
-"""Multithreaded CPU kernels compiled with Numba (optional: ``pip install adabmDCA[cpu]``).
+"""CPU kernels compiled with Numba (optional: ``pip install adabmDCA[cpu]``).
 
 On CPU, :mod:`adabmDCA.cuda_kernels.sampling` and the PTT sampler use these kernels when
 Numba is installed; otherwise they run PyTorch code. Both sample the same
-distributions. The number of threads follows ``torch.get_num_threads()``, and
-the environment variable ``ADABMDCA_NUMBA=0`` disables the kernels (see
-:mod:`adabmDCA.numba_kernels.threads` for the opt-in ``ADABMDCA_NUMBA_PIN=1``).
+distributions. With TBB or OpenMP the thread count follows
+``torch.get_num_threads()``. With workqueue the kernels compile for serial
+execution. Set ``ADABMDCA_NUMBA=0`` to disable the kernels.
 
 Modules:
     sampling: Gibbs, Metropolis and Metropolized Gibbs updates of integer
@@ -25,12 +25,6 @@ try:
     import numba
 except ImportError:  # pragma: no cover - optional dependency
     numba = None
-else:
-    if "NUMBA_THREADING_LAYER" not in os.environ:
-        # Numba's OpenMP layer runs a second OpenMP runtime next to PyTorch's; its
-        # idle threads keep spinning and slow every later PyTorch operation several
-        # times. The workqueue layer is a plain thread pool that sleeps when idle.
-        numba.config.THREADING_LAYER = "workqueue"
 
 _EXPORTS = {
     "exchange_log_acceptance": "adabmDCA.numba_kernels.exchange",

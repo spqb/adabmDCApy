@@ -108,12 +108,6 @@ Read the one that matches the task:
 
 The full documentation is at https://spqb.github.io/adabmDCApy/ and, in a clone, under `docs/`.
 
-## MCP server
-
-The separate agentDCA MCP server (https://github.com/rossetl/agentDCA) exposes adabmDCA as tools, for clients without a shell (Claude Desktop, claude.ai chat) and for long jobs. Its training jobs run detached and survive the end of the chat, with progress, cancel and resume; `diagnose_dca_run` wraps `adabmDCA diagnose`; and sampling and contact plots come back as images.
-
-**When the agentDCA tools are available, prefer them for long training runs and for diagnosis.** Use the CLI for everything else, or when the tools are not installed. The tools take Python parameter names (`n_sweeps`, `validation_path`, `ptt_resume`) where this skill gives CLI flags; [references/python-api.md](references/python-api.md) maps one to the other.
-
 ## Citation
 
 When adabmDCA results go into a report, suggest citing Rosset et al., *adabmDCA 2.0*, Methods Mol. Biol. 2979, 83–104 (2026), and Béreux et al., arXiv:2607.27077 (2026) when PTT was used.
