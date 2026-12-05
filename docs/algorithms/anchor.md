@@ -1,21 +1,25 @@
 # The anchor
 
-The **anchor** is the model at the bottom of every PTT ladder. Training starts from it, and the ladder keeps drawing fresh sequences from it, so its two essential properties are that its sequences can be **drawn exactly**, without Markov chains, and that its **normalization is known**. The independent-site profile has both properties but ignores every correlation between positions. The anchor keeps both properties and also captures a good part of the correlations. The ladder above it therefore needs fewer models.
+The **anchor** is the model at the bottom of every PTT ladder, and the initial model of bmDCA training with PCD, which starts from its parameters with chains drawn exactly from it. With PTT, training starts from it too, and the ladder keeps drawing fresh sequences from it, so its two essential properties are that its sequences can be **drawn exactly**, without Markov chains, and that its **normalization is known**. The independent-site profile has both properties but ignores every correlation between positions. The anchor keeps both properties and also captures a good part of the correlations: the collective modes through a few hidden directions, and optionally the strongest pair dependencies through a tree. The ladder above it therefore needs fewer models.
 
 This page explains what the anchor is, how it is fitted and sampled, and how it is restricted to the Hamming windows of [steered sampling](../usage/sample.md#steered-sampling-python). The mathematics is in [The anchor](../quantities/anchor.md) under Theory and definitions.
 
-## Two simple models in one
+## The low-rank anchor
 
-The anchor combines two models that are each easy to sample and that miss opposite things.
+The default anchor, `low-rank`, is the independent-site profile with a few **hidden directions** added.
 
-- **A tree of pairs.** The positions are linked by \(L - 1\) pairwise couplings forming a tree: no loops, every position reached from a root along a single path. The tree is the one that carries the most mutual information in the alignment (Chow–Liu tree), so it holds the strongest local dependencies, such as the base pairs of an RNA. A tree is sampled exactly by drawing the root, then each position given its parent.
-- **A few hidden directions.** \(K\) continuous hidden variables \(z\) (2 by default) act on all positions at once. They capture collective modes that no tree can hold, such as the split of a family into subfamilies. Given \(z\), the hidden directions only shift the fields of the tree.
+- \(K\) continuous hidden variables \(z\) (2 by default, `--anchor-rank`) act on all positions at once. They capture collective modes that the profile cannot hold, such as the split of a family into subfamilies.
+- Given \(z\), the sites are independent: \(z\) only shifts their fields.
 
-To draw a sequence, the anchor first draws \(z\), then draws the tree with the fields that this \(z\) sets. The density of \(z\) lives in only \(K\) dimensions, so it can be covered with small boxes and sampled exactly by rejection, and its integral gives \(\log Z\).
+To draw a sequence, the anchor first draws \(z\), then draws each site independently with the fields that this \(z\) sets. The density of \(z\) lives in only \(K\) dimensions, so it can be covered with small boxes and sampled exactly by rejection, and a sum over a regular lattice of \(z\) values gives \(\log Z\). Both properties of the anchor, exact draws and known normalization, therefore hold, and no Markov chain is involved.
+
+### Adding a tree
+
+The `tree-low-rank` anchor adds a **tree of pairs** to the hidden directions. The positions are linked by \(L - 1\) pairwise couplings forming a tree: no loops, every position reached from a root along a single path. The tree is the one that carries the most mutual information in the alignment (Chow–Liu tree), so it holds the strongest local dependencies, such as the base pairs of an RNA. The two parts miss opposite things: the tree holds local dependencies and no collective mode, the hidden directions the reverse. A tree is sampled exactly by drawing the root, then each position given its parent, so a draw becomes: first \(z\), then the tree with the fields that this \(z\) sets.
 
 ## Fitting the anchor
 
-The anchor is fitted to the alignment by maximum likelihood before PTT starts. Because its normalization is exact, so is the gradient of the likelihood: no sampling noise, and a standard optimizer converges in seconds to minutes. The fit starts from the Chow–Liu tree and from the leading modes of the correlation matrix, then adjusts the fields, the hidden directions and the tree couplings together.
+The anchor is fitted to the alignment by maximum likelihood before training starts, with PTT and PCD alike. Because its normalization is exact, so is the gradient of the likelihood: no sampling noise, and a standard optimizer converges in seconds to minutes. The fit starts from the leading modes of the correlation matrix (and, with a tree, from the Chow–Liu tree), then adjusts the fields, the hidden directions and the tree couplings together.
 
 | `--anchor` | Model | Fit, on a GPU |
 |---|---|---|
@@ -34,7 +38,9 @@ Drawing from the full anchor and throwing away what falls outside does not work.
 
 ![Probability of each distance shell under the anchor, and distances at both ends of the ladder](../figures/steering/anchor_window.png){ width="900" }
 
-Instead, the window is built into the tree draw itself. The idea is to count substitutions while the tree is being processed, so that the draw already knows which choices keep it inside the window.
+Instead, the window is built into the draw itself. The restriction works with either hidden-direction anchor; the message passing below is the general case, and without a tree it reduces to independent sites, a tree with no couplings. The figures use a tree.
+
+The idea is to count substitutions while the tree is being processed, so that the draw already knows which choices keep it inside the window.
 
 ### Counting while passing messages
 
@@ -58,7 +64,7 @@ Here the root picks a total of 2, sends one substitution down each branch, and p
 
 ### The hidden directions
 
-The tree draw happens at a fixed \(z\). The restricted anchor runs both passes at each point of a regular grid of \(z\) values and weighs each point by the total weight that its tree gives to the window. A draw first picks a grid point, then runs the tree draw there. The window can favour a different region of \(z\) than the unrestricted anchor does, so the grid is searched with the restricted weights. Each sequence contributes a smooth bump over \(z\), so the regular grid keeps a relative error below \(10^{-8}\), however rare the window is.
+The draw over the sites (tree or independent) happens at a fixed \(z\). The restricted anchor runs both passes at each point of a regular grid of \(z\) values and weighs each point by the total weight that its tree gives to the window. A draw first picks a grid point, then runs the tree draw there. The window can favour a different region of \(z\) than the unrestricted anchor does, so the grid is searched with the restricted weights. Each sequence contributes a smooth bump over \(z\), so the regular grid keeps a relative error of order \(10^{-8}\), however rare the window is.
 
 ![Hidden variables: one restricted tree per grid point](../figures/anchor/anchor_latent.svg){ width="900" }
 
@@ -76,7 +82,7 @@ The tables are built once, when sampling starts, and every round then only repea
 
 | Windows | Table | Preparation | 2,048 draws |
 |---|---|---:|---:|
-| 0–15 substitutions from a variant | 16 counts | 0.4 s | 20 ms |
+| 0–15 substitutions from a variant | 16 counts | 0.5 s | 20 ms |
 | 5–10 from a variant and 25–30 from the wild type | 11 × 11 counts | 1.1 s | 30 ms |
 
 The cost grows with the largest number of substitutions that must be counted, not with the width of the window. A window far from its reference counts matches instead, which are then fewer. With the restricted anchor at the bottom, the ladder needs no rungs below the anchor. In the steering benchmark at \(T = 0.3\) with a 15-substitution window, this removed four rungs, and after ten minutes 0.02 starting configurations per chain remained on the ladder, instead of 0.56.

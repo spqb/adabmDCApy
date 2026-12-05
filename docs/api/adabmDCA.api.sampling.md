@@ -85,7 +85,7 @@ PTT sampling (`ptt=True`, a PTT archive, or a `PTTSampler` as `model`) instead u
  - <b>`is not constrained by data`</b>:  chains can fall into metastable states there, such as blocks of gaps, that plain MCMC never leaves.
  - <b>`measure_mixing_time`</b>:  Ordinary sampling with `reference_fasta`: `False`  skips the mixing-time measurement and runs exactly `n_sweeps` sweeps,  still recording the comparison with the reference.
  - <b>`record_every`</b>:  Ordinary sampling with `reference_fasta`: sweeps between  entries of `sampling_history` (Pearson, slope and mean energy of the  chains). The starting chains are recorded at sweep 0 and the last sweep  is always recorded.
- - <b>`reference_fasta`</b>:  Natural alignment used to measure mixing and to compare  the generated statistics; required for PTT and for `collect_diagnostics`.
+ - <b>`reference_fasta`</b>:  Natural alignment used to measure mixing and to compare  the generated statistics; required for `collect_diagnostics`. PTT  samples without it, but then without these statistics.
  - <b>`weights_path`</b>:  Optional weights of the reference sequences.
  - <b>`test_fasta`</b>:  Optional held-out alignment (e.g. the validation split). With  `collect_diagnostics`, nearest-neighbour distances from it to the  reference give the yardstick for the generated sequences' distances to  the training set, and PRIVET compares each generated sequence's  distances to both sets (overfitting check).
  - <b>`privet_window`</b>:  Quantiles `(q1, q2)` of the training nearest-neighbour  distances fitted by PRIVET's extreme-value law.
@@ -127,7 +127,7 @@ result.to_fasta("samples.fasta")
 
 ---
 
-<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/sampling.py#L815"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
+<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/sampling.py#L816"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
 
 ## <kbd>function</kbd> `generate_sequences`
 

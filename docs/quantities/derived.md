@@ -12,11 +12,13 @@ with the mean energy estimated from equilibrium samples. The free energy reporte
 
 ### PTT ladder
 
-The bottom rung is the independent-site profile, with fields \(h^{(0)}_i(a)\) and no couplings. Its partition function factorizes and is exact:
+The bottom rung is the [anchor](anchor.md), a model that is sampled exactly and whose \(\log Z_0\) is known. For the independent-site profile, with fields \(h^{(0)}_i(a)\) and no couplings, the partition function factorizes:
 
 \[
 \log Z_0 = \sum_i \log\sum_a e^{h^{(0)}_i(a)} .
 \]
+
+For the tree anchor \(\log Z_0 = 0\); for the low-rank anchors it is a lattice sum over the hidden units ([The anchor](anchor.md)).
 
 For neighbouring rungs with \(W_k(x) = E_{k+1}(x) - E_k(x)\) and \(\Delta F_k = -\log(Z_{k+1}/Z_k)\), the identity \(Z_{k+1}/Z_k = \langle e^{-W_k}\rangle_{p_k}\) gives the **forward** estimate from \(N\) samples \(x_n\) of the lower rung,
 
@@ -30,7 +32,7 @@ For neighbouring rungs with \(W_k(x) = E_{k+1}(x) - E_k(x)\) and \(\Delta F_k = 
 \sum_{n=1}^{N}\sigma\big(\widehat{\Delta F}_{k,\rm BAR} - W_k(x_n)\big) = \sum_{n=1}^{N}\sigma\big(W_k(y_n) - \widehat{\Delta F}_{k,\rm BAR}\big),
 \]
 
-found by bisection. It is the minimum-variance estimator given both populations, and it stays reliable when the forward weights are heavy-tailed: on a 307-residue protein ladder, one pair gave \(0.34 \pm 0.68\) nats forward against \(1.36 \pm 0.03\) with BAR. Summing along the ladder,
+found by bisection. It is the minimum-variance estimator given both populations, and it stays reliable when the forward weights are heavy-tailed. Summing along the ladder,
 
 \[
 \widehat{\log Z}_K = \log Z_0 - \sum_{k=0}^{K-1}\widehat{\Delta F}_k .
@@ -40,9 +42,9 @@ Where each estimator is used:
 
 | Where | Ladder | Estimator |
 | --- | --- | --- |
-| Training history (`logz`, `ll_*`, `entropy`) | Active training ladder, anchored on the profile or, after compression, on the accumulated value of the discarded links | Forward |
+| Training history (`logz`, `ll_*`, `entropy`) | Active training ladder, starting from the exact value of the anchor or, after compression, from the accumulated value of the discarded links | Forward |
 | `entropy -p ptt.h5` | Active training ladder from the archive, after a short re-equilibration | BAR |
-| `sample` (`logs/ptt.log`, ladder health, plot title) | Full sampling ladder from the exact profile | BAR (forward also reported as `log_z_forward`) |
+| `sample` (`logs/ptt.log`, ladder health, plot title) | Full sampling ladder from the anchor | BAR (forward also reported as `log_z_forward`) |
 
 The anchor is exact, but the bridges are estimates: poor overlap or incomplete mixing biases \(\log Z\). The forward, reverse and BAR values of every link, with bootstrap errors, are in `logs/ptt_ladder_health.log`.
 
@@ -72,7 +74,7 @@ F_0 = F_{\vartheta_{\max}} + \int_0^{\vartheta_{\max}} \langle I(x,x^\star)\rang
 \log Z_0 = -F_0 ,
 \]
 
-with the integral computed by the trapezoidal rule over `--nsteps` values of \(\vartheta\) and MCMC averages at each. The estimate is only as good as the equilibration at each \(\vartheta\): for models whose chains do not mix it can be wrong by orders of magnitude. On six families where both were available, it agreed with the PTT bridge within 0.015 nats per site.
+with the integral computed by the trapezoidal rule over `--nsteps` values of \(\vartheta\) and MCMC averages at each. The estimate is only as good as the equilibration at each \(\vartheta\): for models whose chains do not mix it can be wrong by orders of magnitude.
 
 ## Context-dependent entropy
 
@@ -107,6 +109,16 @@ For a wild type \(x\) and its single mutant \(x'\) at position \(i\) (state \(a 
 \]
 
 and \(\log[p(x')/p(x)] = -\Delta E\): the partition function cancels. The sum over \(j\) makes the score depend on the background sequence. Interpreting \(\Delta E\) as fitness requires calibration on experimental data.
+
+## Reintegration objective
+
+[Reintegration](../usage/reintegrate.md) follows [Calvanese et al. (2025)](https://arxiv.org/abs/2504.01593). Natural sequences \(x_m\) with weights \(w_m\) and tested sequences \(y_r\) with signed outcomes \(a_r\) enter one objective,
+
+\[
+\mathcal L_{\rm reint}(\theta) = \sum_m \frac{w_m}{M_{\rm eff}}\log p_\theta(x_m) + \frac{\lambda}{N_{\rm exp}}\sum_r a_r \log p_\theta(y_r),
+\]
+
+whose gradient has the usual form, data minus model frequencies, with the data frequencies computed from the combined, signed weights: \(w_m\) for natural sequences and \(\lambda M_{\rm eff} a_r / N_{\rm exp}\) for tested ones, normalized together. Sequences that passed the test add to the frequencies the model must reproduce; those that failed subtract from them, so the model lowers their probability. \(\lambda\) sets the weight of the whole experimental set relative to the natural alignment. Training uses PCD by default, or PTT with `--strategy ptt`; both only see the combined frequencies. When negative contributions make a combined frequency negative, it is clipped to zero before the pseudocount, and the model departs from the objective above; keep \(\lambda\) moderate.
 
 ## Steered targets
 

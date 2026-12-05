@@ -211,7 +211,8 @@ class ContactMapResult:
 
     Attributes:
         scores: Symmetric ``(L, L)`` array of APC-corrected scores, zero diagonal.
-        method: ``"model"`` for a trained model, ``"mean_field"`` for an alignment.
+        method: ``"model"`` for a trained model; for an alignment, ``"pseudo_likelihood"`` (plmDCA) or
+            ``"mean_field"``.
         alphabet: Alphabet used.
         tokens: Ordered token string.
         model: Metadata of the model, for ``method="model"``.

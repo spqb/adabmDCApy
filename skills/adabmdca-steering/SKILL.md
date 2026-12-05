@@ -23,7 +23,7 @@ Both strategies sample the same target with the same constrained kernel; they di
 | Hard targets: low temperature (`beta > 1`), strong callbacks, wide windows far from the data, multimodal targets | **PTT** (`ptt=True`, budget `ptt_max_rounds`), from the `ptt.h5` archive when there is one | Replicas carry configurations across barriers that single chains do not cross |
 | The entropy or log Z of the steered distribution is needed | **PTT** with `entropy=True` (an error with MCMC) | Only the ladder has an exact bottom to normalize from |
 
-Measured on the Azoarcus group I intron model (L = 193, RNA, gap-free ACGU):
+Example measurements, from one model of the Azoarcus group I intron (L = 193, RNA, gap-free ACGU):
 
 | Target | MCMC | PTT |
 | --- | --- | --- |

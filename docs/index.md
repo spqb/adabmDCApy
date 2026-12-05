@@ -23,15 +23,15 @@ adabmDCA sample -p model/ptt.h5 -d family.train.fasta -v family.test.fasta \
                 --plot-sampling-logs -o samples
 ```
 
-The first command keeps close homologues on the same side of the split. The second trains a fully connected model and stops when the likelihood of the held-out sequences no longer improves. The third generates 2,000 sequences from the trained model, checks that the sampler has equilibrated, and writes a set of diagnostic plots comparing them with the natural sequences. [Use the package](usage/index.md) walks through each step.
+The first command keeps close homologues on the same side of the split. The second trains a fully connected model and stops when the likelihood of the held-out sequences no longer improves. The third generates as many sequences as the training chains (10,240 by default) from the trained model, checks that the sampler has equilibrated, and writes a set of diagnostic plots comparing them with the natural sequences. [Use the package](usage/index.md) walks through each step.
 
 ## Training and sampling with PTT
 
 A Potts model is only as good as the Monte Carlo chains used to train and sample it. When a family has well-separated subfamilies, ordinary chains stay inside one of them for a very long time: the training gradient is then estimated from unrepresentative samples, and generated sequences miss whole clusters, while the usual metrics still look acceptable.
 
-**Parallel Trajectory Tempering (PTT)**, the default for `train`, `sample` and `entropy`, addresses this. It keeps a ladder of models saved along the training trajectory, from an independent-site profile that can be sampled exactly up to the current model, and lets configurations travel along it. Fresh, independent configurations keep entering at the bottom and reach the top. The same ladder gives the log-partition function, hence normalized likelihoods and the entropy, at no extra cost. The method is described in [Béreux et al. (2026)](https://arxiv.org/abs/2607.27077).
+**Parallel Trajectory Tempering (PTT)**, the default for `train`, `sample` and `entropy`, addresses this. It keeps a ladder of models saved along the training trajectory, from an exactly sampled starting model, the [anchor](algorithms/anchor.md), up to the current model, and lets configurations travel along it. Fresh, independent configurations keep entering at the bottom and reach the top. The same ladder gives the log-partition function, hence normalized likelihoods and the entropy, at no extra cost. The method is described in [Béreux et al. (2026)](https://arxiv.org/abs/2607.27077).
 
-The older **persistent contrastive divergence (PCD)** strategy, selected with `--strategy pcd`, is several times faster and is sufficient for families without strong cluster structure. On six benchmark families, PCD and PTT models reached the same held-out likelihood on the three easier ones. Even there, resampling revealed that the PCD model of one of them had been trained out of equilibrium. On the three large protein families, only PTT produced samples that could be shown to be at equilibrium (see [Benchmarks](algorithms/benchmarks.md)).
+The older **persistent contrastive divergence (PCD)** strategy, selected with `--strategy pcd`, is several times faster and is sufficient for families without strong cluster structure. On five benchmark families, PCD trained 6–12× faster than PTT and reached the same held-out likelihood on three of them. Yet in a long equilibrium test four of the five PCD models drifted away from the data, while every PTT model kept it (see [Benchmarks](algorithms/benchmarks.md)).
 
 ## Where to go
 
@@ -58,3 +58,5 @@ If you use adabmDCA in your research, please cite:
   L. Rosset, R. Netti, A. P. Muntoni, M. Weigt and F. Zamponi, *adabmDCA 2.0 — a flexible but easy-to-use package for Direct Coupling Analysis*, Methods in Molecular Biology **2979**, 83–104 (2026). [doi:10.1007/978-1-0716-4828-5_6](https://doi.org/10.1007/978-1-0716-4828-5_6); preprint [arXiv:2501.18456](https://arxiv.org/abs/2501.18456)
 - Parallel Trajectory Tempering, when you train or sample with PTT:
   N. Béreux, A. Decelle, C. Furtlehner and B. Seoane, *Equilibrium training of energy-based models with Parallel Trajectory Tempering*, arXiv:2607.27077 (2026). [arXiv:2607.27077](https://arxiv.org/abs/2607.27077)
+- The anchor, when you train bmDCA with its default `--anchor` or another low-rank anchor:
+  N. Béreux, A. Decelle, C. Furtlehner, L. Rosset and B. Seoane, *Fast training and sampling of Restricted Boltzmann Machines*, ICLR 2025. [Proceedings](https://proceedings.iclr.cc/paper_files/paper/2025/hash/4fe1859112230a032c7143a9adc3be78-Abstract-Conference.html)

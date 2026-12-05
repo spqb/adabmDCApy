@@ -923,7 +923,7 @@ def test_generation_retains_endpoint_when_mixing_is_unresolved(tmp_path, monkeyp
 
     backend = PTTSampler(profile(), tokens="AB", n_chains=8)
     with pytest.raises(InputValidationError, match="--data"):
-        sample_sequences(model=backend, n_sequences=4)
+        sample_sequences(model=backend, n_sequences=4, collect_diagnostics=True)
     data = tmp_path / "reference.fasta"
     data.write_text(">a\nAA\n>b\nBB\n")
     def unresolved(self, *args, **kwargs):
@@ -1109,3 +1109,25 @@ def test_ptt_rejects_edgedca():
     with pytest.raises(InputValidationError, match="does not support edgeDCA"):
         TrainingConfig(model_type="edgeDCA", ptt=PTTConfig())
     assert TrainingConfig(model_type="edgeDCA").ptt is None
+
+
+def test_ptt_generation_without_reference_data(tmp_path):
+    """Population renewal needs no data: without a reference the samples come without data statistics."""
+    backend = PTTSampler(profile(), tokens="AB", n_chains=8)
+    result = sample_sequences(model=backend, n_sequences=6, ptt_max_rounds=50, device="cpu")
+    assert len(result.sequences) == 6
+    assert len(result.energies) == 6
+    diagnostics = result.ptt_diagnostics
+    assert diagnostics["final_pearson"] is None and diagnostics["final_slope"] is None
+    assert diagnostics["likelihood_basis"] is None
+    assert all(row["log_likelihood"] is None and row["log_likelihood_per_residue"] is None
+               for row in diagnostics["models"])
+    assert all(np.isfinite(row["log_z"]) for row in diagnostics["models"])
+    assert "pearson" not in result.sampling_history
+    artifacts = result.save_bundle(tmp_path / "out")
+    assert all(path.is_file() for path in artifacts.values())
+    summary = json.loads(artifacts["summary"].read_text())
+    assert summary["data"]["ptt_diagnostics"]["final_pearson"] is None
+    with pytest.raises(InputValidationError, match="--data"):
+        sample_sequences(model=backend, n_sequences=6, collect_diagnostics=True)
+

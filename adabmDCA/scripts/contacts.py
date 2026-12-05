@@ -22,7 +22,9 @@ def run(args):
     options = {"alphabet": args.alphabet, "device": args.device, "dtype": args.dtype}
     if args.path_params is not None:
         return predict_contacts(model=args.path_params, **options)
-    return predict_contacts(fasta_path=args.data, pseudocount=args.pseudocount, **options)
+    return predict_contacts(fasta_path=args.data, method=args.method, pseudocount=args.pseudocount,
+                            plm_lambda_single=args.plm_lambda_single, plm_lambda_pair=args.plm_lambda_pair,
+                            plm_max_iterations=args.plm_max_iterations, **options)
 
 
 def _save_plot(result, path: Path) -> Path:
@@ -52,6 +54,7 @@ def main(args=None) -> int:
         {
             "model": args.path_params,
             "alignment": args.data if args.path_params is None else None,
+            "method": args.method if args.path_params is None else None,
             "output": args.output,
             "label": args.label,
             "alphabet": args.alphabet,

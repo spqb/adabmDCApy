@@ -89,10 +89,12 @@ Equilibrate the ladder in place, then collect endpoint samples.
 
 `mixing_method='renewal'` (default) tracks the birth round of every configuration and waits until the ladder has twice been repopulated by exact rung-0 draws (see `PTTSampler.measure_renewal`); extra batches are spaced by the measured renewal time. By default the renewal runs only the warmup, which replaces the initial populations once; `stationary=True` adds the stationary renewal, which certifies that the returned population descends from draws made after the ladder had forgotten its start. `'autocorrelation'` keeps the replica-index TRWA estimate of tau_int and tau_exp. Each round runs one pass of adjacent exchanges and population permutations, then the local sweeps, as in training. `local_kernel` selects the local update ('metropolized_gibbs' by default, 'metropolis' or 'gibbs'); `None` keeps the archived training kernel. All of them leave every replica's distribution invariant. The ladder is the training ladder (see `PTTSampler.prepare_sampling_ladder`). With `return_full_ladder`, every rung's chains are kept at the same rounds as the endpoint batches, in the result's `ladder_samples`.
 
+`reference_fasta` is optional: population renewal does not use data. It gives the Pearson and slope of the samples against the data, the log-likelihood of the data under every model of the ladder and, with `collect_diagnostics`, the comparisons behind the plots. Without it the samples, their energies, log Z and the ladder health are still returned, and these statistics are left out (`None`).
+
 
 ---
 
-<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/ptt.py#L447"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
+<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/ptt.py#L459"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
 
 ## <kbd>function</kbd> `estimate_ptt_entropy`
 
@@ -141,7 +143,7 @@ estimate_ptt_entropy(model="output/ptt.h5", device="cuda").entropy  # 131.2
 
 ---
 
-<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/ptt.py#L407"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
+<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/ptt.py#L419"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
 
 ## <kbd>class</kbd> `PTTEntropyResult`
 Entropy of a PTT model, returned by `estimate_ptt_entropy`.
@@ -191,7 +193,7 @@ __init__(
 
 ---
 
-<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/ptt.py#L438"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
+<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/ptt.py#L450"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
 
 ### <kbd>method</kbd> `to_dict`
 
@@ -203,7 +205,7 @@ Return a JSON-compatible document with the result type and schema version.
 
 ---
 
-<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/ptt.py#L442"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
+<a href="https://github.com/spqb/adabmDCApy/blob/main/adabmDCA/api/ptt.py#L454"><img align="right" style="float:right;" src="https://img.shields.io/badge/-source-cccccc?style=flat-square"></a>
 
 ### <kbd>method</kbd> `to_json`
 

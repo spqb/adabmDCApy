@@ -101,8 +101,20 @@ def _clone(params):
 
 
 
-def bridge_increment(lower, upper, samples):
-    """Return log(Z_upper/Z_lower) from samples of the lower Hamiltonian."""
+def bridge_increment(
+    lower: Mapping[str, torch.Tensor], upper: Mapping[str, torch.Tensor], samples: torch.Tensor
+) -> float:
+    """Return log(Z_upper/Z_lower) from samples of the lower Hamiltonian.
+
+    Args:
+        lower: Potts parameters (``bias``, ``coupling_matrix``) of the lower model.
+        upper: Potts parameters of the upper model.
+        samples: Equilibrium samples of the lower model, as integer states ``(N, L)``
+            or one-hot ``(N, L, q)``.
+
+    Returns:
+        The forward estimate of ``log(Z_upper / Z_lower)`` in nats.
+    """
     samples = _one_hot(samples, lower)
     if samples.device.type == "mps":
         delta = {key: lower[key] - upper[key] for key in lower}
@@ -1809,7 +1821,7 @@ class PTTSampler:
 
     @torch.no_grad()
     def ladder_statistics(
-        self, reference: torch.Tensor, weights: torch.Tensor, estimator: str = "bar",
+        self, reference: torch.Tensor | None, weights: torch.Tensor | None, estimator: str = "bar",
     ) -> list[dict[str, Any]]:
         """Estimate every active model's entropy and weighted data likelihood.
 
@@ -1819,8 +1831,9 @@ class PTTSampler:
         ``log_z_forward`` always reports the forward bridges for comparison.
 
         Args:
-            reference: Data sequences, categorical ``(M, L)`` or one-hot ``(M, L, q)``.
-            weights: Weight of each reference sequence.
+            reference: Data sequences, categorical ``(M, L)`` or one-hot ``(M, L, q)``, or ``None``:
+                the likelihood columns are then ``None``.
+            weights: Weight of each reference sequence (``None`` without ``reference``).
             estimator: ``"bar"`` or ``"forward"``.
 
         Returns:
@@ -1831,7 +1844,8 @@ class PTTSampler:
             raise InputValidationError("PTT partition estimator must be 'forward' or 'bar'.")
         rows = []
         log_z = log_z_forward = self.anchor_log_z
-        weights = device_accumulation(weights) / device_accumulation(weights).sum()
+        if reference is not None:
+            weights = device_accumulation(weights) / device_accumulation(weights).sum()
         for k in range(self.active_start, len(self.models)):
             if k > self.active_start:
                 forward = self._forward_increment(k - 1)
@@ -1841,15 +1855,18 @@ class PTTSampler:
             mean_energy = float(device_accumulation(compute_energy(samples, self.models[k])).mean())
             # Categorical references are encoded in chunks: large alignments do
             # not fit in memory as one one-hot tensor.
-            (reference_energy,) = (self._energies(reference, [self.models[k]]) if reference.ndim == 2
-                                   else (device_accumulation(compute_energy(reference, self.models[k])),))
-            likelihood = -float((reference_energy * weights).sum()) - log_z
+            likelihood = likelihood_per_residue = None
+            if reference is not None:
+                (reference_energy,) = (self._energies(reference, [self.models[k]]) if reference.ndim == 2
+                                       else (device_accumulation(compute_energy(reference, self.models[k])),))
+                likelihood = -float((reference_energy * weights).sum()) - log_z
+                likelihood_per_residue = likelihood / reference.shape[1]
             rows.append({
                 "replica": k, "model_id": model_id(self.models[k]),
                 "log_z": log_z, "log_z_forward": log_z_forward, "log_z_estimator": estimator,
                 "mean_energy": mean_energy, "entropy": mean_energy + log_z,
                 "log_likelihood": likelihood,
-                "log_likelihood_per_residue": likelihood / reference.shape[1],
+                "log_likelihood_per_residue": likelihood_per_residue,
                 "sample_round": self.rounds, "n_chains": len(self.chains[k]),
             })
         return rows

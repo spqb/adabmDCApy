@@ -20,9 +20,32 @@ if TYPE_CHECKING:
 PCA_COLORS = ("#31688E", "#E76F51")
 
 
-def pca_figure(reference_scores, generated_scores, explained_variance_ratio=None, *, components=(0, 1),
-               labels=("Natural", "Generated"), title=None, figure=None, dpi=192) -> Figure:
-    """Scatter of two principal components with their marginal histograms, natural and generated superimposed."""
+def pca_figure(
+    reference_scores: np.ndarray,
+    generated_scores: np.ndarray,
+    explained_variance_ratio: np.ndarray | None = None,
+    *,
+    components: tuple[int, int] = (0, 1),
+    labels: tuple[str, str] = ("Natural", "Generated"),
+    title: str | None = None,
+    figure: Figure | None = None,
+    dpi: int = 192,
+) -> Figure:
+    """Scatter of two principal components with their marginal histograms, natural and generated superimposed.
+
+    Args:
+        reference_scores: Natural sequences projected on the components, ``(N, k)``.
+        generated_scores: Generated sequences projected on the same components, ``(M, k)``.
+        explained_variance_ratio: Share of the variance carried by each component, shown on the axes.
+        components: Zero-based indices of the two components to plot.
+        labels: Legend labels of the natural and generated sequences.
+        title: Figure title; a default naming the components is used when omitted.
+        figure: Figure to draw on; a new one is created when omitted.
+        dpi: Resolution of a newly created figure.
+
+    Returns:
+        The figure.
+    """
     import matplotlib.pyplot as plt
 
     from adabmDCA.plot import plot_PCA

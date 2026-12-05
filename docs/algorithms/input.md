@@ -5,7 +5,7 @@
 Every command that reads an alignment goes through the same loader:
 
 1. **Parse** FASTA (plain or gzip) or Stockholm; sequences may span several lines.
-2. **Detect or apply the alphabet.** Detection considers only the standard DNA, RNA and protein alphabets, in that order, after normalizing gap symbols.
+2. **Detect or apply the alphabet** (`--alphabet`, default `auto`). Detection considers only the standard DNA, RNA and protein alphabets, and picks the smallest one that contains every symbol, so DNA wins the ambiguous nucleotide cases. A custom alphabet must be given explicitly.
 3. **Drop invalid sequences**, those with symbols outside the alphabet.
 4. **Remove exact duplicates**, keeping the first copy.
 5. **Compute or read the weights**, and match supplied weights to the retained rows (a weight file may refer to the original or the retained alignment).
@@ -18,7 +18,7 @@ Sequence databases are not a uniform sample of a family. Some subfamilies have b
 
 adabmDCA gives each sequence the weight \(w_m = 1/n_m\), where \(n_m\) is the number of sequences (itself included) with more than 80% identity to it. A sequence in a cluster of 20 near-copies counts as 1/20; an isolated sequence counts as 1. The sum of the weights is the **effective number of sequences** \(M_{\rm eff}\), a rough measure of how much independent information the alignment holds.
 
-The ratio \(M_{\rm eff}/M\) says how redundant an alignment is. On the example families it ranges from 0.08 (LBD training set, 13,864 rows for an \(M_{\rm eff}\) of 1,149) to 0.64 (cm_russ). A small \(M_{\rm eff}\) relative to the number of parameters (\(L^2 q^2/2\), about 1.7·10⁷ for a 200-residue protein) is the main reason why DCA models need regularization, and why the held-out likelihood eventually decreases when training continues.
+The ratio \(M_{\rm eff}/M\) says how redundant an alignment is. On the example families it ranges from 0.08 (LBD training set, 13,864 rows for an \(M_{\rm eff}\) of 1,149) to 0.41 (RF00023, 6,484 rows for an \(M_{\rm eff}\) of 2,686). A small \(M_{\rm eff}\) relative to the number of parameters (\(L(L-1)q^2/2\), about 9·10⁶ for a 200-residue protein) is the main reason why DCA models need regularization, and why the held-out likelihood eventually decreases when training continues.
 
 Options: `--clustering_seqid` changes the threshold, `--weights file` supplies weights (one number per line), `--no_reweighting` sets all weights to 1. Weighted frequencies are normalized by \(\sum_m w_m\), so multiplying all weights by a constant changes \(M_{\rm eff}\) but not the frequencies.
 
@@ -64,4 +64,4 @@ A validation set has three uses:
 - **Generalization.** Training metrics always improve with training; held-out metrics reveal when the model starts fitting noise.
 - **Overfitting checks on samples.** [Distance checks](diagnostics.md#distances-and-overfitting) compare generated sequences with held-out ones.
 
-[`split-data`](../usage/split-data.md) builds the split by clustering, so that close homologues stay together. Because the held-out sequences then have no near-copy in the training set, held-out metrics are systematically lower than training metrics, more so on redundant families. On the benchmark families, the validation Pearson of a converged model ranged from 0.60 (cm_russ, 225 validation sequences) to 0.94 (β-lactamase, 32,665): the gap reflects the size and diversity of the held-out set as much as the model.
+[`split-data`](../usage/split-data.md) builds the split by clustering, so that close homologues stay together. Because the held-out sequences then have no near-copy in the training set, held-out metrics are systematically lower than training metrics, more so on redundant families. On the [benchmark](benchmarks.md#equilibrium-of-the-trained-models) families, the Pearson between the samples of a PTT-trained model and the validation data ranged from 0.83 (RF00379, 738 validation sequences) to 0.98 (β-lactamase, 32,665), against 0.98–0.99 with the training data: the gap reflects the size and diversity of the held-out set as much as the model.

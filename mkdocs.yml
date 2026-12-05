@@ -26,7 +26,6 @@ nav:
       - Sampling: algorithms/sampling.md
       - The anchor: algorithms/anchor.md
       - Diagnose a run: algorithms/diagnostics.md
-      - Analysis: algorithms/analysis.md
       - Benchmarks: algorithms/benchmarks.md
   - Theory and definitions:
       - Overview: quantities/index.md

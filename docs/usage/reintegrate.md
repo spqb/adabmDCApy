@@ -11,20 +11,20 @@ adabmDCA reintegrate -d natural.fasta --reint tested.fasta --adj adjustments.txt
 | Option | Meaning |
 | --- | --- |
 | `-d` | Natural alignment, as for `train` |
+| `--weights` | Optional weights of the natural sequences; computed by sequence-identity reweighting otherwise |
 | `--reint` | Tested sequences, aligned like the natural ones |
 | `--adj` | Text file with one number per tested sequence, in the same order: `1` for a sequence that passed the test, `-1` for one that failed. Values in between grade the outcome |
 | `--lambda_` | Strength of the experimental term. Default `1 / max|adj|`, which is 1 for ±1 adjustments |
+| `-l`, `--label` | Prefix of the output files (default `reintegrated`); the resolved \(\lambda\) is appended |
 
-The training options of [`train`](train.md) are accepted (model type, sweeps, chains, validation set, …). A good starting point is ±1 adjustments with `--lambda_ 1`; raise \(\lambda\) to give the experiments more influence over the natural data.
+The training options of [`train`](train.md) are accepted (model type, sweeps, chains, validation set, warm start with `-p`, `-c` and `--ptt-resume`, …). Sequences with unknown symbols and duplicates are dropped from both alignments, and the adjustment file may have one value per original or per retained tested sequence. The pseudocount defaults to \(10^{-6}\) (0.1 for edgeDCA) unless set with `--pseudocount`. A good starting point is ±1 adjustments with `--lambda_ 1`; raise \(\lambda\) to give the experiments more influence over the natural data.
 
 !!! note "Reintegration trains with PCD by default"
-    Unlike `train`, `reintegrate` uses PCD unless `--strategy ptt` is given; the `--ptt-*` options of `train` then apply, for bmDCA and eaDCA. Check a PCD result by sampling it with `sample --strategy mcmc` and making sure it mixes.
+    Unlike `train`, `reintegrate` uses PCD unless `--strategy ptt` is given; the `--ptt-*` options of `train` then apply, for bmDCA and eaDCA only. edDCA and edgeDCA can be reintegrated with PCD. Check a PCD result by sampling it with `sample --strategy mcmc` and making sure it mixes.
 
 ## What it does
 
-The natural sequences keep their usual weights \(w_m\), normalized by \(M_{\rm eff}\). Each tested sequence \(r\) gets the weight \(\lambda\,a_r/N_{\rm exp}\) relative to the natural data, where \(a_r\) is its adjustment and \(N_{\rm exp}\) the number of tested sequences. The model is then trained on the combined, signed weights, which amounts to maximizing the likelihood of the natural sequences plus \(\lambda\) times the average of \(a_r \log p(y_r)\) over the tested ones. See [the derivation](../algorithms/analysis.md#experimental-reintegration).
-
-With strong negative adjustments, some combined pair frequencies can become negative; they are clipped to zero before the pseudocount is added. The model then departs from the formal objective, so very large \(\lambda\) values are not recommended.
+The natural and the tested sequences are merged into one weighted alignment: tested sequences with a positive adjustment pull the model toward them, those with a negative one push it away, and \(\lambda\) sets the weight of the whole experimental set relative to the natural alignment. The model is trained on this combined alignment with signed weights. The [objective and the weights](../quantities/derived.md#reintegration-objective) are defined in Theory. With strong negative adjustments, some combined frequencies can become negative and are clipped to zero, so very large \(\lambda\) values are not recommended.
 
 ## Example: chorismate mutase
 

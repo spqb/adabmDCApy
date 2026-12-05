@@ -244,7 +244,7 @@ Generate sequences and return only their decoded strings.
 ### <kbd>method</kbd> `sample_sequences`
 
 ```python
-sample_sequences(n_sequences: 'int', **kwargs) → SamplingResult
+sample_sequences(n_sequences: 'int', **kwargs: 'Any') → SamplingResult
 ```
 
 Generate sequences with energies and optional diagnostics.
