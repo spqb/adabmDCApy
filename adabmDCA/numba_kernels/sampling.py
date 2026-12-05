@@ -438,7 +438,7 @@ def sample_replicas(
 
 def sample_profile_states(bias: torch.Tensor, num_chains: int, beta: float = 1.0) -> torch.Tensor:
     """Exact samples of the independent-site model ``p_i(a) ∝ exp(beta * h_i(a))`` as int32 states."""
-    probabilities = torch.softmax(beta * bias.detach().double().cpu(), dim=-1)
+    probabilities = torch.softmax(beta * bias.detach().cpu().double(), dim=-1)
     cdf = probabilities.cumsum(-1)
     cdf[:, -1] = 1.0
     set_kernel_threads()

@@ -191,6 +191,15 @@ def test_profile_states_follow_the_independent_site_model():
     assert torch.equal(states, sample_profile_states(bias, 200_000))
 
 
+@pytest.mark.skipif(not torch.backends.mps.is_available(), reason="MPS is unavailable")
+def test_profile_states_accept_mps_bias():
+    from adabmDCA.numba_kernels import sample_profile_states
+
+    states = sample_profile_states(torch.zeros(2, 3, device="mps"), 20)
+    assert states.shape == (20, 2)
+    assert states.device.type == "cpu"
+
+
 def test_counter_based_uniforms_are_uniform_and_independent():
     import numpy as np
     from numba import njit

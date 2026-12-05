@@ -64,6 +64,14 @@ def test_r2_about_identity_penalizes_scale_unlike_pearson():
     assert r2_about_identity(reference, torch.zeros(50)) == pytest.approx(0.0)
 
 
+@pytest.mark.skipif(not torch.backends.mps.is_available(), reason="MPS is unavailable")
+def test_r2_about_identity_accepts_mps_tensors():
+    from adabmDCA.stats import r2_about_identity
+
+    reference = torch.linspace(-1, 1, 50, device="mps")
+    assert r2_about_identity(reference, 0.5 * reference) == pytest.approx(0.75)
+
+
 def test_triplets_with_a_strong_pair_are_excluded():
     data = xor_alignment(4000, 8, seed=0, duplicate=True)
     result = compare_three_point_correlations(data, data.clone(), q=2, gap_index=None, n_seeds=500)

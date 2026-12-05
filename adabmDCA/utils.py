@@ -90,7 +90,8 @@ def systematic_resampling(
     device = chains.device
     # Normalize the weights
     weights = weights.view(-1) / weights.sum()
-    weights_span = torch.cumsum(weights.double(), dim=0).float()
+    accumulation = weights.cpu() if weights.device.type == "mps" else weights
+    weights_span = torch.cumsum(accumulation.double(), dim=0).float().to(device)
     rand_unif = torch.rand(size=(1,), device=device)
     arrow_span = (torch.arange(num_chains, device=device) + rand_unif) / num_chains
     mask = (weights_span.reshape(num_chains, 1) >= arrow_span).sum(1)

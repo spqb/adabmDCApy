@@ -33,6 +33,27 @@ def test_pseudocounted_pair_frequencies_are_moments_of_the_same_distribution():
     assert get_freq_two_points(data).shape == (2, 2, 2, 2)
 
 
+@pytest.mark.skipif(not torch.backends.mps.is_available(), reason="MPS is unavailable")
+def test_mps_statistics_accept_cpu_float64_weights():
+    data = one_hot(torch.tensor([[0, 0], [1, 1]]), 2).to("mps")
+    weights = torch.tensor([9., 1.], dtype=torch.float64)
+    single = get_freq_single_point(data, weights)
+    pairs = get_freq_two_points(data, weights)
+    torch.testing.assert_close(single.cpu(), torch.tensor([[0.9, 0.1], [0.9, 0.1]]))
+    torch.testing.assert_close(pairs[0, :, 1, :].cpu(), torch.diag(torch.tensor([0.9, 0.1])))
+
+
+@pytest.mark.skipif(not torch.backends.mps.is_available(), reason="MPS is unavailable")
+def test_systematic_resampling_accepts_mps_weights():
+    from adabmDCA.utils import systematic_resampling
+
+    chains = torch.arange(20, device="mps").reshape(10, 2)
+    weights = torch.ones(10, device="mps")
+    sampled = systematic_resampling(chains, weights)
+    assert sampled.device.type == "mps"
+    torch.testing.assert_close(sampled.cpu(), chains.cpu())
+
+
 @pytest.mark.parametrize("weights", [[1., -1.], [float("inf"), 1.]])
 def test_invalid_weight_total_fails_explicitly(weights):
     data = one_hot(torch.tensor([[0, 1], [1, 0]]), 2)

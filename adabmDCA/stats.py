@@ -15,6 +15,8 @@ def _normalize_weights(data: torch.Tensor, weights: Optional[torch.Tensor]) -> T
     if weights.numel() != len(data):
         raise ValueError("Provide one weight per sequence.")
     dtype = torch.promote_types(dtype, weights.dtype)
+    if data.device.type == "mps" and dtype == torch.float64:
+        dtype = torch.float32
     weights = weights.reshape(-1, 1).to(device=data.device, dtype=dtype)
     total = weights.sum()
     if not (torch.isfinite(total) & (total != 0)):
@@ -516,8 +518,8 @@ def r2_about_identity(reference, generated) -> float:
     from 1) and an offset as well as scatter: it is 1 only when the points lie
     on the diagonal, and can be negative.
     """
-    reference = torch.as_tensor(reference, dtype=torch.float64).reshape(-1)
-    generated = torch.as_tensor(generated, dtype=torch.float64).reshape(-1)
+    reference = torch.as_tensor(reference).cpu().to(torch.float64).reshape(-1)
+    generated = torch.as_tensor(generated).cpu().to(torch.float64).reshape(-1)
     spread = float(((reference - reference.mean()) ** 2).sum())
     return float(1 - ((generated - reference) ** 2).sum() / spread) if spread > 0 else float("nan")
 
