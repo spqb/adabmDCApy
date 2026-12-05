@@ -2,10 +2,10 @@ import importlib
 import sys
 from contextlib import contextmanager
 
-from adabmDCA.api.exceptions import AdabmDCAError
+from adabmDCA.exceptions import AdabmDCAError
 
 COMMANDS = {
-    "train": "adabmDCA.scripts.train",
+    "train": "adabmDCA.training.cli",
     "sample": "adabmDCA.scripts.sample",
     "contacts": "adabmDCA.scripts.contacts",
     "energies": "adabmDCA.scripts.energies",
@@ -13,10 +13,11 @@ COMMANDS = {
     "DMS": "adabmDCA.scripts.dms",
     "entropy": "adabmDCA.scripts.td_integration",
     "reintegrate": "adabmDCA.scripts.reintegrate",
-    "profmark": "adabmDCA.scripts.profmark",
-    "plot-training-log": "adabmDCA.plot_training_log",
-    "plot_training_log": "adabmDCA.plot_training_log",
+    "split-data": "adabmDCA.scripts.split_data",
+    "plot-training-log": "adabmDCA.training.plot",
+    "plot_training_log": "adabmDCA.training.plot",
     "preprocess": "adabmDCA.scripts.preprocess",
+    "diagnose": "adabmDCA.scripts.diagnose",
 }
 
 COMMAND_DESCRIPTIONS = {
@@ -25,11 +26,12 @@ COMMAND_DESCRIPTIONS = {
     "contacts": "Predict residue-residue contacts.",
     "energies": "Compute DCA energies for aligned sequences.",
     "dms": "Score all single-residue substitutions.",
-    "entropy": "Estimate sequence entropy by thermodynamic integration.",
-    "reintegrate": "Reintegrate previously removed alignment positions.",
-    "profmark": "Create profile-model training and test splits.",
+    "entropy": "Estimate the entropy of a model (PTT archive or thermodynamic integration).",
+    "reintegrate": "Train a DCA model with experimental feedback on tested sequences.",
+    "split-data": "Split an alignment into training and test sets with reduced homology correlation",
     "plot-training-log": "Plot metrics from a training log.",
     "preprocess": "Convert and preprocess sequence alignments.",
+    "diagnose": "Diagnose a training run and say what to change.",
 }
 
 

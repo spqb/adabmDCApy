@@ -1,14 +1,19 @@
-name: Generate API Documentation
+name: Documentation
 
 on:
   push:
     branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:  # Allow manual trigger
 
 permissions:
-  contents: write
+  contents: write  # Commit regenerated API pages; push the site to gh-pages
+
+# Queue rather than cancel: a cancelled run could stop between commit and deploy.
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   generate-docs:
@@ -22,12 +27,15 @@ jobs:
       uses: actions/setup-python@v5
       with:
         python-version: '3.10'
+        cache: pip
+        cache-dependency-path: pyproject.toml
 
     - name: 📦 Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install lazydocs
-        pip install -e .
+        # Importing the package is all lazydocs needs: the CPU wheel skips the CUDA libraries.
+        python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+        python -m pip install lazydocs -e . --group docs
 
     - name: 🗑️ Clean existing API docs
       run: |
@@ -36,9 +44,9 @@ jobs:
 
     - name: 📝 Generate API documentation with lazydocs
       run: |
-        # Keep this list aligned with the public modules exposed by adabmDCA.
-        # Command-line adapters and private implementation modules are excluded.
-        lazydocs \
+        # Generate one page per listed module, including package __init__ modules.
+        # Keep private implementation modules out of this list.
+        python tools/lazydocs_rst.py \
           --output-path docs/api \
           --overview-file symbols.md \
           --src-base-url "https://github.com/spqb/adabmDCApy/blob/main/" \
@@ -46,21 +54,24 @@ jobs:
           adabmDCA.alignment \
           adabmDCA.input_loading \
           adabmDCA.preprocessing \
-          adabmDCA.training_config \
-          adabmDCA.training_control \
+          adabmDCA.training.config \
+          adabmDCA.training.control \
+          adabmDCA.api.comparison \
           adabmDCA.api.contacts \
+          adabmDCA.api.diagnostics \
           adabmDCA.api.entropy \
-          adabmDCA.api.exceptions \
+          adabmDCA.exceptions \
           adabmDCA.api.input_loading \
           adabmDCA.api.model \
+          adabmDCA.api.ptt \
           adabmDCA.api.mutations \
           adabmDCA.api.reintegration \
           adabmDCA.api.results \
           adabmDCA.api.sampling \
           adabmDCA.api.scoring \
-          adabmDCA.api.serialization \
+          adabmDCA.serialization \
           adabmDCA.api.splitting \
-          adabmDCA.api.training \
+          adabmDCA.training.api \
           adabmDCA.checkpoint \
           adabmDCA.cobalt \
           adabmDCA.dataset \
@@ -70,15 +81,21 @@ jobs:
           adabmDCA.graph \
           adabmDCA.io \
           adabmDCA.plot \
+          adabmDCA.ptt.config \
+          adabmDCA.ptt.mixing \
+          adabmDCA.ptt.sampler \
           adabmDCA.resampling \
-          adabmDCA.sampling \
-          adabmDCA.sampling_triton \
+          adabmDCA.cuda_kernels.sampling \
+          adabmDCA.cuda_kernels.sampling_triton \
           adabmDCA.statmech \
+          adabmDCA.steering \
+          adabmDCA.steering.sampling \
+          adabmDCA.steering.support \
           adabmDCA.stats \
           adabmDCA.training \
           adabmDCA.utils
 
-        sed -i 's/Overview: symbols.md/Overview: index.md/' docs/api/.pages
+        python tools/postprocess_api_docs.py docs/api
         python - <<'PY'
         from pathlib import Path
 
@@ -113,6 +130,9 @@ jobs:
         print(f"Verified documentation for {len(exports)} public exports")
         PY
 
+    - name: 🏗️ Build the site (fails on broken links or nav entries)
+      run: mkdocs build --strict
+
     - name: 📋 List generated files
       run: |
         echo "Generated API documentation files:"
@@ -131,6 +151,13 @@ jobs:
           git push
           echo "Documentation changes committed and pushed ✅"
         fi
+
+    # The public site documents the released version, so only main deploys.
+    # Deploying here, after regeneration, publishes the API pages just built;
+    # the commit above carries [skip ci] and triggers no further workflow.
+    - name: 🚀 Deploy to GitHub Pages
+      if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      run: mkdocs gh-deploy --force
 
     - name: 📤 Upload documentation artifact
       uses: actions/upload-artifact@v4

@@ -1,73 +1,62 @@
-# adabmDCA 2.0 documentation
+<p class="home-logo"><img src="assets/images/logo.png" alt="adabmDCA logo" width="180"></p>
 
-`adabmDCA 2.0` trains and analyzes Potts models for Direct Coupling Analysis
-on protein, DNA, RNA, and custom-alphabet sequence alignments. The Python
-package provides a command-line interface, a reusable high-level API, and
-lower-level PyTorch operations. “2.0” is the project and paper name; the Python
-package has an independent semantic release number.
+# adabmDCA 2.0
 
-!!! info "Where to start"
+`adabmDCA` learns a **Potts model** (a Boltzmann machine over sequences) from a multiple sequence alignment of proteins, RNA or DNA, and then uses it to:
 
-    - Follow the [installation guide](installation.md), then use the
-      [quick reference](quicklist.md) for common commands.
-    - Read [input data and preprocessing](preprocessing.md) before training a
-      new family.
-    - Use the [high-level Python API](high_level_api.md) in notebooks and
-      applications.
-    - Open the [Colab tutorial notebook](https://colab.research.google.com/drive/1uMY1mIlurutquw87FcfX8Rmqfzsyk74Z?usp=sharing)
-      for an interactive training, sampling, and analysis workflow.
+- **generate** new sequences that share the statistics of the family;
+- **score** sequences and single mutations by their statistical energy;
+- **predict contacts** between alignment positions from the learned couplings;
+- **estimate the entropy** and the normalization of the model;
+- **retrain** the model with experimental feedback on tested sequences.
 
-The methods are described in
-[Rosset et al. (2025)](https://doi.org/10.1101/2025.01.31.635874) and the
-original implementation in
-[Muntoni et al. (2021)](https://doi.org/10.1186/s12859-021-04441-9).
+This site documents the **Python implementation** of adabmDCA 2.0: its command line, its Python API, and the methods behind them. The package version is printed at the start of every command.
 
-## Main workflows
+## Quick start
 
-### Train Potts models
+```bash
+uv tool install adabmDCA                                   # or: python -m pip install adabmDCA
 
-Choose among four training strategies:
+adabmDCA split-data family family.fasta                    # 80/20 homology-aware split
+adabmDCA train  -d family.train.fasta -v family.test.fasta -o model
+adabmDCA sample -p model/ptt.h5 -d family.train.fasta -v family.test.fasta \
+                --plot-sampling-logs -o samples
+```
 
-- [`bmDCA`](training.md#bmdca): a fully connected Boltzmann machine.
-- [`eaDCA`](training.md#eadca): a sparse model built by activating individual
-  couplings.
-- [`edDCA`](training.md#eddca): a sparse model obtained by
-  decimating couplings.
-- [`edgeDCA`](training.md#edgedca): a sparse model built by
-  activating complete residue-pair edges.
+The first command assigns whole clusters to training or validation to reduce redundancy between the sets. The second trains a fully connected model and stops when the likelihood of the held-out sequences no longer improves. The third generates as many sequences as the training chains (10,240 by default) from the trained model, checks that the sampler has equilibrated, and writes a set of diagnostic plots comparing them with the natural sequences. [Use the package](usage/index.md) walks through each step.
 
-The training guide covers stopping budgets, checkpoints, structured logs,
-precision choices, and resuming interrupted runs.
+## Training and sampling with PTT
 
-### Analyze and generate sequences
+A Potts model is only as good as the Monte Carlo chains used to train and sample it. When a family has well-separated subfamilies, ordinary chains stay inside one of them for a very long time: the training gradient is then estimated from unrepresentative samples, and generated sequences miss whole clusters, while the usual metrics still look acceptable.
 
-The [applications guide](applications.md) covers:
+**Parallel Trajectory Tempering (PTT)**, the default for `train`, `sample` and `entropy`, addresses this. It keeps a ladder of models saved along the training trajectory, from an exactly sampled starting model, the [anchor](algorithms/anchor.md), up to the current model, and lets configurations travel along it. Fresh, independent configurations keep entering at the bottom and reach the top. The same ladder gives the log-partition function, hence normalized likelihoods and the entropy, at no extra cost. The method is described in [Béreux et al. (2026)](https://arxiv.org/abs/2607.27077).
 
-- sequence generation with mixing and PCA diagnostics;
-- model-energy scoring and single-mutant scans;
-- residue-residue contact prediction;
-- experimental-feedback reintegration; and
-- profile-aware train/test splitting.
+The older **persistent contrastive divergence (PCD)** strategy, selected with `--strategy pcd`, is several times faster and is sufficient for families without strong cluster structure. On five benchmark families, PCD trained 6–12× faster than PTT and reached the same held-out likelihood on three of them. Yet in a long equilibrium test four of the five PCD models drifted away from the data, while every PTT model kept it (see [Benchmarks](algorithms/benchmarks.md)).
 
-The Python implementation also provides
-[thermodynamic integration](thermodynamic_integration.md) for estimating the
-log-partition function and entropy.
+## Where to go
 
-### Prepare alignments
+| If you want to… | Read |
+| --- | --- |
+| Run a command and know which files it writes | [Use the package](usage/index.md), one page per command |
+| Choose a strategy, a model type, a sampler or a device | [Choosing settings](usage/choosing.md) |
+| Work in a notebook or a Python application | [Python workflows](usage/python.md) |
+| Understand what happens during training and sampling, and read the plots | [How it works](algorithms/index.md) |
+| Find out why a run stalled or whether a model can be trusted | [Diagnose a run](algorithms/diagnostics.md) |
+| Know what to expect on real data | [Benchmarks](algorithms/benchmarks.md) |
+| See the exact definition of a quantity in a log or a plot | [Theory and definitions](quantities/index.md) |
+| Look up a function signature | [Python API reference](api/index.md) |
 
-The CLI detects standard protein, DNA, and RNA alphabets automatically.
-Nonstandard data requires an explicit custom alphabet. FASTA and Stockholm
-inputs can be converted and cleaned with the
-[alignment preprocessing workflow](alignment_preprocessing.md).
+Julia and C++ implementations of adabmDCA exist ([adabmDCA.jl](https://github.com/spqb/adabmDCA.jl), [adabmDCAc](https://github.com/spqb/adabmDCAc)) with the same general command shape; PTT, the diagnostics and the Python API described here belong to the Python package only.
 
-## Implementations
+## Citation
 
-The project has three language-specific implementations:
+If you use adabmDCA in your research, please cite:
 
-- [Python](https://github.com/spqb/adabmDCApy): CUDA, Apple Metal, and CPU.
-- [Julia](https://github.com/spqb/adabmDCA.jl): multi-core CPU.
-- [C++](https://github.com/spqb/adabmDCAc): single-core CPU.
-
-This site documents the Python implementation. Command availability and exact
-options can differ between implementations; use `adabmDCA <command> --help`
-for the installed program's authoritative command-line reference.
+- The original adabmDCA:
+  A. P. Muntoni, A. Pagnani, M. Weigt and F. Zamponi, *adabmDCA: adaptive Boltzmann machine learning for biological sequences*, BMC Bioinformatics **22**, 528 (2021). [doi:10.1186/s12859-021-04441-9](https://doi.org/10.1186/s12859-021-04441-9)
+- The reference paper of the package:
+  L. Rosset, R. Netti, A. P. Muntoni, M. Weigt and F. Zamponi, *adabmDCA 2.0 — a flexible but easy-to-use package for Direct Coupling Analysis*, Methods in Molecular Biology **2979**, 83–104 (2026). [doi:10.1007/978-1-0716-4828-5_6](https://doi.org/10.1007/978-1-0716-4828-5_6); preprint [arXiv:2501.18456](https://arxiv.org/abs/2501.18456)
+- Parallel Trajectory Tempering, when you train or sample with PTT:
+  N. Béreux, A. Decelle, C. Furtlehner and B. Seoane, *Equilibrium training of energy-based models with Parallel Trajectory Tempering*, arXiv:2607.27077 (2026). [arXiv:2607.27077](https://arxiv.org/abs/2607.27077)
+- The anchor, when you train bmDCA with its default `--anchor` or another low-rank anchor:
+  N. Béreux, A. Decelle, C. Furtlehner, L. Rosset and B. Seoane, *Fast training and sampling of Restricted Boltzmann Machines*, ICLR 2025. [Proceedings](https://proceedings.iclr.cc/paper_files/paper/2025/hash/4fe1859112230a032c7143a9adc3be78-Abstract-Conference.html)
