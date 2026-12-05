@@ -43,6 +43,17 @@ def test_samples_with_the_same_structure_agree_and_noise_ceiling_is_high():
     assert result["r2"] > 0.98 and result["noise_ceiling_r2"] > 0.98
 
 
+@pytest.mark.skipif(not torch.backends.mps.is_available(), reason="MPS is unavailable")
+def test_three_point_correlations_on_mps():
+    data = xor_alignment(4000, 8, seed=0).to("mps")
+    samples = xor_alignment(4000, 8, seed=2).to("mps")
+    result = compare_three_point_correlations(data, samples, q=2, gap_index=None, n_seeds=500)
+    assert result["n_resolved"] == 8
+    assert result["pearson"] > 0.99 and result["noise_ceiling"] > 0.99
+    assert result["r2"] > 0.98 and result["noise_ceiling_r2"] > 0.98
+    assert np.all(result["z"] >= 5)
+
+
 def test_r2_about_identity_penalizes_scale_unlike_pearson():
     from adabmDCA.stats import r2_about_identity
 

@@ -494,16 +494,17 @@ def compare_three_point_correlations(
     half_a = _triplet_values(data[first_half], raw_weights[first_half], triplets, q, chunk, dtype)
     half_b = _triplet_values(data[second_half], raw_weights[second_half], triplets, q, chunk, dtype)
 
-    a, b = values_d.double().cpu(), values_g.double().cpu()
+    a, b = values_d.cpu().double(), values_g.cpu().double()
+    half_a, half_b = half_a.cpu().double(), half_b.cpu().double()
     centered = a - a.mean()
     result.update(
         triplets=torch.stack([triplets // q, triplets % q], -1).cpu().numpy(),
-        data=a.numpy(), samples=b.numpy(), z=scores[resolved][order].double().cpu().numpy(),
+        data=a.numpy(), samples=b.numpy(), z=scores[resolved][order].cpu().double().numpy(),
         pearson=float(torch.corrcoef(torch.stack([a, b]))[0, 1]),
         slope=float(centered @ (b - b.mean()) / (centered @ centered)),
-        noise_ceiling=float(torch.corrcoef(torch.stack([half_a.double().cpu(), half_b.double().cpu()]))[0, 1]),
+        noise_ceiling=float(torch.corrcoef(torch.stack([half_a, half_b]))[0, 1]),
         r2=r2_about_identity(a, b),
-        noise_ceiling_r2=r2_about_identity(half_a.double().cpu(), half_b.double().cpu()),
+        noise_ceiling_r2=r2_about_identity(half_a, half_b),
     )
     return result
 
