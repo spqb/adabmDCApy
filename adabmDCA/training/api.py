@@ -180,11 +180,13 @@ def _fit_anchor(dataset, num_states, kind, rank, pseudocount, frequencies, devic
     started = time.monotonic()
     cells = anchor.cells  # the exact sampler, which would otherwise be built on the first draw
     sampler_seconds = time.monotonic() - started
-    sites = torch.arange(length, device=dataset.data.device)
-    weights = dataset.weights.to(torch.float64).reshape(-1)
-    profile = frequencies.to(torch.float64).log()[sites, dataset.data.long()].sum(1)
+    fit_device = anchor.fields.device
+    states = dataset.data.to(fit_device).long()
+    sites = torch.arange(length, device=fit_device)
+    weights = dataset.weights.to(fit_device).double().reshape(-1)
+    profile = frequencies.to(fit_device).double().log()[sites, states].sum(1)
     emit("event", seconds=fit_seconds, evaluations=evaluations,
-         log_likelihood=anchor.log_likelihood(dataset.data, dataset.weights) / length,
+         log_likelihood=anchor.log_likelihood(states, weights) / length,
          profile_log_likelihood=float((weights * profile).sum() / weights.sum()) / length,
          cells=0 if cells is None else len(cells.centers), sampler_seconds=sampler_seconds,
          acceptance=anchor.acceptance,

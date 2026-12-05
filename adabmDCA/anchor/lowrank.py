@@ -414,6 +414,12 @@ def _lattice_sum(fields, weights, start=None, gradient=False):
     return log_integral, shell, len(keys), derivative[0], derivative[1:].permute(1, 2, 0)
 
 
+def _anchor_device(device) -> torch.device:
+    """Choose a device that can run the anchor's float64 calculations."""
+    device = torch.device(device)
+    return device if device.type in ("cpu", "cuda") else torch.device("cpu")
+
+
 class LowRankPotts:
     """A rank-``K`` Potts model with exact sampling and normalization.
 
@@ -434,10 +440,9 @@ class LowRankPotts:
             raise ValueError("Low-rank Potts fields must be (L, q) and weights (L, q, K).")
         if weights.shape[2] < 1:
             raise ValueError("A low-rank Potts model needs at least one latent direction.")
-        device = torch.device(fields.device)
-        device = device if device.type in ("cpu", "cuda") else torch.device("cpu")
-        self.fields = fields.detach().to(device=device, dtype=torch.float64).contiguous()
-        self.weights = weights.detach().to(device=device, dtype=torch.float64).contiguous()
+        device = _anchor_device(fields.device)
+        self.fields = fields.detach().to(device).double().contiguous()
+        self.weights = weights.detach().to(device).double().contiguous()
         if not (torch.isfinite(self.fields).all() and torch.isfinite(self.weights).all()):
             raise ValueError("Low-rank Potts parameters must be finite.")
         self.tolerance = tolerance
@@ -473,6 +478,7 @@ class LowRankPotts:
 
     def to(self, device) -> LowRankPotts:
         """The same model on ``device``; MPS models compute on CPU."""
+        device = _anchor_device(device)
         return LowRankPotts(self.fields.to(device), self.weights.to(device), tolerance=self.tolerance)
 
     @property
@@ -490,12 +496,12 @@ class LowRankPotts:
         couplings = torch.einsum("iak,jbk->iajb", self.weights, self.weights)
         couplings[torch.arange(length), :, torch.arange(length), :] = 0.0
         device = self.fields.device if device is None else device
-        return {"bias": bias.to(device=device, dtype=dtype).contiguous(),
-                "coupling_matrix": couplings.to(device=device, dtype=dtype).contiguous()}
+        return {"bias": bias.to(dtype).to(device).contiguous(),
+                "coupling_matrix": couplings.to(dtype).to(device).contiguous()}
 
     def latent_log_density(self, z: torch.Tensor) -> torch.Tensor:
         """``F(z)``, the unnormalized log density of the latent coordinates, for ``z`` of shape (n, K)."""
-        z = z.to(device=self.fields.device, dtype=torch.float64)
+        z = z.to(self.fields.device).double()
         return _convex_part(self.fields, self.weights, z) - 0.5 * (z ** 2).sum(-1)
 
     def sample_latent(self, n_samples: int) -> torch.Tensor:
@@ -558,7 +564,7 @@ class LowRankPotts:
         score = _sequence_scores(self.fields, self.weights, states)
         if weights is None:
             return float(score.mean()) - self.log_z
-        weights = weights.to(device=self.fields.device, dtype=torch.float64)
+        weights = weights.to(self.fields.device).double()
         return float((weights * score).sum() / weights.sum()) - self.log_z
 
 
@@ -582,7 +588,7 @@ def target_moments(states: torch.Tensor, sequence_weights: torch.Tensor, num_sta
     device = states.device
     length = states.shape[1]
     columns = length * num_states
-    sequence_weights = sequence_weights.to(device=device, dtype=torch.float64)
+    sequence_weights = sequence_weights.to(device).double()
     sequence_weights = sequence_weights / sequence_weights.sum()
     offsets = torch.arange(length, device=device) * num_states
     if device.type == "cuda":
@@ -644,7 +650,7 @@ class TargetMoments:
         self.matrix = None
         device = states.device
         self.states = states
-        self.weights = sequence_weights.to(device=device, dtype=torch.float64)
+        self.weights = sequence_weights.to(device).double()
         self.weights = self.weights / self.weights.sum()
         self.offsets = torch.arange(self.length, device=device) * num_states
         counts = torch.zeros(columns, dtype=torch.float64, device=device)
@@ -776,7 +782,7 @@ def fit_low_rank_potts(
         tolerance: Stop when 100 L-BFGS iterations lower the negative log-likelihood per sequence by less
             than this. The last stretch of the fit gains little: 0.01 stops a few hundredths of a nat
             above the optimum, far below the gap between training and validation sequences.
-        device: Device of the fit; defaults to that of ``states``.
+        device: Device of the fit; defaults to that of ``states``. MPS fits run on CPU.
         pair_matrix: Form the (L q) x (L q) pair-frequency matrix (True), work from the sequences
             (False), or form it when it takes at most 1 GiB (None).
         verbose: Print the objective every 100 evaluations.
@@ -788,9 +794,7 @@ def fit_low_rank_potts(
     """
     if not 1 <= rank <= 3:
         raise ValueError("Low-rank Potts models support 1 to 3 latent directions.")
-    device = torch.device(device) if device is not None else states.device
-    if device.type not in ("cpu", "cuda"):
-        device = torch.device("cpu")
+    device = _anchor_device(states.device if device is None else device)
     states = states.to(device)
     if sequence_weights is None:
         sequence_weights = torch.ones(len(states), dtype=torch.float64, device=device)

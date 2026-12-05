@@ -200,10 +200,15 @@ def _alignment(tmp_path):
 @pytest.mark.parametrize(("kind", "rank", "model_class"), [("tree-low-rank", 1, TreeLowRankPotts),
                                                            ("low-rank", 1, LowRankPotts),
                                                            ("tree", 0, TreeLowRankPotts)])
-def test_ptt_training_starts_from_the_anchor(tmp_path, kind, rank, model_class):
+@pytest.mark.parametrize("device", [
+    "cpu",
+    pytest.param("mps", marks=pytest.mark.skipif(not torch.backends.mps.is_available(), reason="Requires MPS")),
+])
+def test_ptt_training_starts_from_the_anchor(tmp_path, kind, rank, model_class, device):
     path = _alignment(tmp_path)
     config = TrainingConfig(
-        alphabet="AB", device="cpu", dtype="float64", n_chains=60, n_sweeps=1, max_epochs=3,
+        alphabet="AB", device=device, dtype="float32" if device == "mps" else "float64",
+        n_chains=60, n_sweeps=1, max_epochs=3,
         target_pearson=0.999999, no_reweighting=True, pseudocount=0.1, anchor=kind, anchor_rank=max(rank, 1),
         ptt=PTTConfig(equilibration_rounds=2, initialization_rounds=2, mixing_thermalization_rounds=2,
                       mixing_chains=20),
@@ -217,9 +222,14 @@ def test_ptt_training_starts_from_the_anchor(tmp_path, kind, rank, model_class):
     assert summary["anchor"] == kind and summary["rank"] == rank and 0 < summary["acceptance"] <= 1
     assert (summary["cells"] > 0) == (rank > 0)
     assert summary["log_likelihood"] > summary["profile_log_likelihood"]
-    loaded = PTTSampler.from_archive(result.artifacts["ptt_archive"], device="cpu", mode="inspect")
+    loaded = PTTSampler.from_archive(result.artifacts["ptt_archive"], device=device, mode="inspect")
     assert type(loaded.anchor) is model_class and loaded.anchor.rank == rank
+    assert loaded.device.type == device
     assert torch.count_nonzero(loaded.profile_params["coupling_matrix"])
+    mps_anchor = loaded.anchor.to("mps")
+    assert mps_anchor.fields.device.type == "cpu"
+    assert mps_anchor.fields.dtype == torch.float64
+    assert mps_anchor.log_z == pytest.approx(loaded.anchor.log_z)
 
 
 def test_pcd_training_starts_from_the_anchor(tmp_path):

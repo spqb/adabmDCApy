@@ -41,6 +41,7 @@ from adabmDCA.anchor.lowrank import (
     _SEED_DEPTH,
     _TOLERANCE,
     TargetMoments,
+    _anchor_device,
     _lattice_keys,
     _lattice_points,
     hopfield_potts_init,
@@ -437,11 +438,10 @@ class TreeLowRankPotts:
         num_states = fields.shape[1]
         if edges.ndim != 2 or edges.shape[1] != 2 or pairs.shape != (len(edges), num_states, num_states):
             raise ValueError("Tree edges must be (E, 2) and their pair terms (E, q, q).")
-        device = torch.device(fields.device)
-        device = device if device.type in ("cpu", "cuda") else torch.device("cpu")
-        self.fields = fields.detach().to(device=device, dtype=torch.float64).contiguous()
-        self.weights = weights.detach().to(device=device, dtype=torch.float64).contiguous()
-        self.pairs = pairs.detach().to(device=device, dtype=torch.float64).contiguous()
+        device = _anchor_device(fields.device)
+        self.fields = fields.detach().to(device).double().contiguous()
+        self.weights = weights.detach().to(device).double().contiguous()
+        self.pairs = pairs.detach().to(device).double().contiguous()
         self.edges = edges.detach().to(device=device, dtype=torch.long).contiguous()
         if not all(bool(torch.isfinite(tensor).all()) for tensor in (self.fields, self.weights, self.pairs)):
             raise ValueError("Tree + low-rank parameters must be finite.")
@@ -460,6 +460,7 @@ class TreeLowRankPotts:
 
     def to(self, device) -> TreeLowRankPotts:
         """The same model on ``device``; MPS models compute on CPU."""
+        device = _anchor_device(device)
         return TreeLowRankPotts(self.fields.to(device), self.weights.to(device), self.edges.to(device),
                                 self.pairs.to(device), tolerance=self.tolerance)
 
@@ -471,8 +472,9 @@ class TreeLowRankPotts:
         couplings[self.edges[:, 0], :, self.edges[:, 1], :] += self.pairs
         couplings[self.edges[:, 1], :, self.edges[:, 0], :] += self.pairs.transpose(1, 2)
         device = self.fields.device if device is None else device
-        return {"bias": (self.fields + 0.5 * (self.weights ** 2).sum(-1)).to(device=device, dtype=dtype).contiguous(),
-                "coupling_matrix": couplings.to(device=device, dtype=dtype).contiguous()}
+        bias = self.fields + 0.5 * (self.weights ** 2).sum(-1)
+        return {"bias": bias.to(dtype).to(device).contiguous(),
+                "coupling_matrix": couplings.to(dtype).to(device).contiguous()}
 
     def _convex_part(self, z, gradient=False):
         """``G(z)``, the log partition function of the tilted tree; with ``gradient`` also ``grad G = E[m(x) | z]``."""
@@ -492,7 +494,7 @@ class TreeLowRankPotts:
     @torch.no_grad()
     def latent_log_density(self, z: torch.Tensor) -> torch.Tensor:
         """``F(z)``, the unnormalized log density of the latent coordinates, for ``z`` of shape (n, K)."""
-        z = z.to(device=self.fields.device, dtype=torch.float64)
+        z = z.to(self.fields.device).double()
         return self._convex_part(z) - 0.5 * (z ** 2).sum(-1)
 
     @property
@@ -646,7 +648,7 @@ class TreeLowRankPotts:
         score = self._scores(states.to(device=self.fields.device).long())
         if weights is None:
             return float(score.mean()) - self.log_z
-        weights = weights.to(device=self.fields.device, dtype=torch.float64).reshape(-1)
+        weights = weights.to(self.fields.device).double().reshape(-1)
         return float((weights * score).sum() / weights.sum()) - self.log_z
 
 
@@ -683,7 +685,7 @@ def fit_tree_low_rank_potts(
         max_iterations: Largest number of evaluations of the likelihood.
         tolerance: Stop a stage when a block of L-BFGS iterations lowers the negative log-likelihood per sequence
             by less than this. Blocks contain up to 25 iterations on the coarse lattice and 100 on the fine lattice.
-        device: Device of the fit; defaults to that of ``states``.
+        device: Device of the fit; defaults to that of ``states``. MPS fits run on CPU.
         verbose: Print the objective every 100 evaluations.
         callback: Called after every evaluation with a dict: ``evaluation``, ``max_evaluations``,
             ``log_likelihood`` (per sequence, with the pseudocount and the penalty) and ``lattice_points``.
@@ -693,9 +695,7 @@ def fit_tree_low_rank_potts(
     """
     if not 0 <= rank <= 3:
         raise ValueError("Tree + low-rank Potts models support 0 to 3 latent directions.")
-    device = torch.device(device) if device is not None else states.device
-    if device.type not in ("cpu", "cuda"):
-        device = torch.device("cpu")
+    device = _anchor_device(states.device if device is None else device)
     states = states.to(device)
     if sequence_weights is None:
         sequence_weights = torch.ones(len(states), dtype=torch.float64, device=device)
