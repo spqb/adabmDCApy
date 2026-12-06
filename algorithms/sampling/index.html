@@ -1,0 +1,2237 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../training/">
+      
+      
+        <link rel="next" href="../anchor/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Sampling - adabmDCA 2.0</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#sampling" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="adabmDCA 2.0" class="md-header__button md-logo" aria-label="adabmDCA 2.0" data-md-component="logo">
+      
+  <img src="../../assets/images/logo-header.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            adabmDCA 2.0
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Sampling
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="adabmDCA 2.0" class="md-nav__button md-logo" aria-label="adabmDCA 2.0" data-md-component="logo">
+      
+  <img src="../../assets/images/logo-header.png" alt="logo">
+
+    </a>
+    adabmDCA 2.0
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use the package
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Use the package
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/choosing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Choosing settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/preprocess/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prepare alignments · preprocess
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/split-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Split an alignment · split-data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/train/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Train models · train
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/sample/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generate sequences · sample
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/energies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Score sequences · energies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/dms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mutation scan · dms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/contacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contact prediction · contacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/entropy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entropy · entropy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/reintegrate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Experimental feedback · reintegrate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/plot-training-log/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plot a run · plot-training-log
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/diagnose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diagnose a run · diagnose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How it works
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How it works
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../input/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input and reweighting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../training/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Training
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sampling
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sampling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#local-moves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local moves
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plain-mcmc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plain MCMC
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ptt-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PTT sampling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="PTT sampling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-sampling-ladder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The sampling ladder
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#population-renewal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Population renewal
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comparing-samples-with-the-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparing samples with the data
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#steered-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Steered sampling
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../anchor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The anchor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../diagnostics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diagnose a run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Theory and definitions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Theory and definitions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quantities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quantities/model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Potts model and statistics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quantities/training/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Training quantities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quantities/sampling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sampling quantities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quantities/derived/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Normalization and scoring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quantities/anchor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The anchor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Python API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/symbols/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Symbols
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.training.api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Training
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.api.sampling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sampling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.api.ptt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PTT workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.api.model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.api.results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.ptt.config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PTT configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.ptt.sampler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PTT sampler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.steering.sampling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.steering.support/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steering constraints
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.api.scoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scoring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.api.comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.api.contacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.api.mutations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mutations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.api.entropy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entropy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.api.diagnostics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.api.reintegration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reintegration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.api.splitting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Splitting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.input_loading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input loading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/adabmDCA.training.config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Training configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#local-moves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local moves
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plain-mcmc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plain MCMC
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ptt-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PTT sampling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="PTT sampling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-sampling-ladder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The sampling ladder
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#population-renewal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Population renewal
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comparing-samples-with-the-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparing samples with the data
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#steered-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Steered sampling
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="sampling">Sampling</h1>
+<p>Generating sequences from a Potts model means running Markov chains until they forget where they started, then reading their states. The hard part is knowing when that has happened. This page describes the local moves, the two sampling strategies and how each decides it is done, and how to read the plots <code>sample --plot-sampling-logs</code> produces.</p>
+<h2 id="local-moves">Local moves</h2>
+<p>All strategies update one position at a time, sweeping through the sequence. Three update rules are available (<code>--sampler</code>, <code>--ptt-local-kernel</code>); all leave the model distribution unchanged and differ only in speed.</p>
+<ul>
+<li><strong>Gibbs</strong> draws the new residue from its conditional probability given the rest of the sequence.</li>
+<li><strong>Metropolized Gibbs</strong> (default) draws a residue <em>different from the current one</em> from the same conditional distribution, renormalized, and accepts it with probability <span class="arithmatex">\(\min\{1, (1-p_{\rm old})/(1-p_{\rm new})\}\)</span>. It changes the sequence more often than Gibbs, which may redraw the current residue.</li>
+<li><strong>Metropolis</strong> proposes a uniformly random residue and accepts it with probability <span class="arithmatex">\(\min\{1, e^{-\Delta E}\}\)</span>. Cheap, but at conserved positions almost every proposal is rejected.</li>
+</ul>
+<p><a href="../../figures/benchmarks/kernels_decorrelation.png"><img alt="Decorrelation of the three samplers" src="../../figures/benchmarks/kernels_decorrelation.png" width="900" /></a></p>
+<p><em>Decorrelation of 2,000 chains of a bmDCA model of RF00379 (q = 5), started from equilibrium sequences (PTT samples of the same model). Left: identity with the starting sequence, rescaled to go from 1 to 0. Right: correlation between the initial and the current energy. Lines are means over five sets of chains, bands the standard deviation, the dotted line is 1/e and τ in the legend is the time at which a curve falls below it. Gibbs (blue) and Metropolized Gibbs (green) overlap; Metropolis (orange) needs 3–4× more sweeps. Energy is the slower observable for all three kernels. Optimized kernels (Triton on GPU; <a href="../benchmarks/#sampling-kernels">Benchmarks</a>).</em></p>
+<p>On a GPU, an independent sample (one energy correlation time) of this family cost 1.9 ms for 2,000 chains with Gibbs and with Metropolized Gibbs (0.59 and 0.64 ms per sweep) and 3.5 ms with Metropolis (0.31 ms per sweep): Metropolis is the cheapest per sweep, but the most expensive per independent sample, by 1.8×.</p>
+<h2 id="plain-mcmc">Plain MCMC</h2>
+<p><code>sample --strategy mcmc</code> runs independent chains on the final model.</p>
+<p><strong>Measuring the mixing time.</strong> With a reference alignment (<code>-d</code>), it first starts chains from natural sequences and follows two quantities as a function of time <span class="arithmatex">\(t\)</span>:</p>
+<ul>
+<li>the mean sequence identity between each chain at time <span class="arithmatex">\(t\)</span> and the <strong>same chain at time <span class="arithmatex">\(t/2\)</span></strong>;</li>
+<li>the mean identity between <strong>two different chains</strong> at time <span class="arithmatex">\(t\)</span>.</li>
+</ul>
+<p>At first a chain resembles its own past more than it resembles another chain. When the two identities differ by less than a tenth of their combined standard deviation, the chains have forgotten their state at <span class="arithmatex">\(t/2\)</span>; that time is the mixing time <span class="arithmatex">\(t_{\rm mix}\)</span>.</p>
+<p><strong>Generating.</strong> It then starts <code>--ngen</code> chains from the independent-site profile of the reference alignment (uniformly random sequences without <code>-d</code> or with <code>--init-distribution uniform</code>) and runs them for <code>--nmix</code> × <span class="arithmatex">\(t_{\rm mix}\)</span> sweeps (default 2). The mixing time is searched up to <code>--max_nsweeps</code> sweeps, so a time up to half of that can be found. If it is not found, the command prints that the mixing time was not reached and generates for the whole budget anyway (<code>--nmix</code> × half of <code>--max_nsweeps</code>); the run is not marked as non-converged in the outputs.</p>
+<p><img alt="Mixing-time measurement and Pearson during generation" src="../../figures/rf00023/mcmc_mixing_and_pearson.png" width="900" /></p>
+<p><em>RF00023, PTT-trained bmDCA model (tree-low-rank anchor). Left: mean sequence identity between each chain at time <span class="arithmatex">\(t\)</span> and the same chain at <span class="arithmatex">\(t/2\)</span> (blue), and between independent chains (green), with one-standard-deviation bands; the horizontal axis is <span class="arithmatex">\(t/2\)</span>. The self-identity drops quickly in the first sweeps, then approaches the independent-chain level slowly. The curves meet after 12,939 sweeps, which is <span class="arithmatex">\(t_{\rm mix}\)</span> (dashed). Right: the Pearson of the samples with the data during the generation that follows, started from the profile of the data and run for <span class="arithmatex">\(2\,t_{\rm mix}\)</span> = 25,878 sweeps. It rises steadily and levels off at 0.943, around <span class="arithmatex">\(t_{\rm mix}\)</span>. The first 2,048 PTT samples of the same model give 0.944 (dotted): a sample of 2,048 sequences gives a lower Pearson than the 10,240 chains of training (0.985).</em></p>
+<p>The Pearson of the samples should rise and settle at a plateau. A curve still rising at the end means the chains have not equilibrated. A curve that rises above its final level and then declines means the model was trained out of equilibrium: it reproduces the data during a transient of the sampler, not at its own equilibrium (<a href="../benchmarks/#equilibrium-of-the-trained-models">what that means</a>). A plateau well below the value of PTT samples of the same size means the model differs from what training reported. A clean plateau near that value is necessary but does not prove equilibrium: a multimodal model can plateau inside one mode.</p>
+<p><strong>The limitation.</strong> The identity criterion measures how fast chains decorrelate <em>locally</em>. When the model has well-separated modes, chains started from a profile or from random sequences fall into one of them and stay; their identity curves can still meet within one mode. In an earlier benchmark, on three of six families plain MCMC did not reach a mixing time within 10,000 sweeps, and on bkace the resulting samples missed a whole cluster:</p>
+<p><a href="../../figures/benchmarks/bkace_pca_ptt_vs_mcmc.png"><img alt="bkace: PTT vs plain MCMC" src="../../figures/benchmarks/bkace_pca_ptt_vs_mcmc.png" width="980" /></a></p>
+<p><em>The same bkace model sampled with PTT (left) and with plain MCMC for 10,000 sweeps (right), projected on the first two principal components of the data (blue). PTT samples (orange) cover every cluster in the right proportions. MCMC samples almost entirely miss the cluster at PC1 ≈ 6 and over-populate the others. The MCMC Pearson with the data was 0.70, against 0.96 for PTT.</em></p>
+<h2 id="ptt-sampling">PTT sampling</h2>
+<p><code>sample</code> (default) samples through the ladder saved during training. Unlike training, which keeps only the 2–3 most recent rungs active and feeds the lowest from a reservoir (<a href="../training/#keeping-the-ladder-usable">Training</a>), sampling simulates <strong>every model of the ladder at once</strong>, from the exact profile to the final model. It needs no reservoir, and fresh configurations always enter from the exact profile.</p>
+<h3 id="the-sampling-ladder">The sampling ladder</h3>
+<p>The ladder consists of the exact profile, every model flagged during training, and the final model: 6 to 14 models for bmDCA on the benchmark families. It is fixed: sampling cannot insert models. Each rung gets <code>--ngen</code> chains, all initialized with exact profile draws. One <strong>exchange round</strong> attempts a swap between every pair of neighbouring populations, randomly permutes the populations, runs <code>--ptt-local-sweeps</code> (10) local sweeps per rung, and redraws rung 0 from the profile.</p>
+<h3 id="population-renewal">Population renewal</h3>
+<p>Rung 0 is redrawn from scratch every round, and configurations elsewhere are never copied: swaps exchange them and local moves modify them in place. Every configuration therefore has a well-defined <strong>birth round</strong>, the round in which it was drawn at the bottom. Relative to a reference round:</p>
+<ul>
+<li><span class="arithmatex">\(G(t)\)</span>, the <strong>old fraction of the whole ladder</strong>: configurations born before the reference. Old configurations are destroyed at the bottom and never created again, so <span class="arithmatex">\(G\)</span> can only decrease.</li>
+<li><span class="arithmatex">\(F(t)\)</span>, the <strong>fresh fraction of the endpoint</strong>: endpoint configurations born after the reference. <span class="arithmatex">\(1-F\)</span>, the old endpoint fraction, can go up again when old configurations climb back from lower rungs.</li>
+</ul>
+<p>A phase ends when at most a fraction <span class="arithmatex">\(\varepsilon\)</span> (<code>--ptt-renewal-tolerance</code>, 0.01) of one rung's worth of configurations is still old anywhere in the ladder, that is when <span class="arithmatex">\(G \le \varepsilon/n_{\rm models}\)</span>. Then even if all of them gathered at the endpoint, its old fraction could not exceed <span class="arithmatex">\(\varepsilon\)</span>. Only <span class="arithmatex">\(G\)</span> decides, because it cannot go back up.</p>
+<p><strong><span class="arithmatex">\(G\)</span> decides, <span class="arithmatex">\(F\)</span> describes the samples.</strong> The returned sequences are the endpoint population, so <span class="arithmatex">\(1-F\)</span> is the share of them that still descends from configurations born before the reference. <span class="arithmatex">\(F\)</span> is not used to stop: since old configurations can climb back from lower rungs, a moment when <span class="arithmatex">\(F\)</span> is close to 1 can be followed by a lower value, and stopping at such a moment would pick a lucky fluctuation. A criterion on <span class="arithmatex">\(G\)</span> bounds <span class="arithmatex">\(1-F\)</span> at every later round instead. <span class="arithmatex">\(F\)</span> is reported: in <code>ptt_renewal.png</code> and <code>logs/ptt_renewal.log</code> (<code>endpoint_fresh</code>), with <code>--diagnostic</code> while sampling, at the end as <code>trapped_fraction</code> (the final <span class="arithmatex">\(1-F\)</span>, the share of returned sequences that are not renewed), and between extra batches as <code>batch_endpoint_fresh</code> (the share of each new batch drawn at the bottom after the previous batch was taken).</p>
+<p><strong>Warmup</strong> (always). The reference is the start. The phase ends when the initial populations, all exact draws of the profile, have been replaced. Every returned configuration then descends from fresh profile draws made during sampling. By default, the endpoint population at this point is returned.</p>
+<p><strong>Stationary renewal</strong> (<code>--ptt-stationary</code>). The reference becomes the end of the warmup, and sampling continues until the ladder is renewed again, checked at the end of blocks of a quarter of the warmup length (so that the stopping round does not depend on which configurations happen to be old). Every returned configuration was then born after the ladder had forgotten its initialization. It costs about twice as much.</p>
+<p>Is one renewal enough? On RF00379, samples taken after the warmup and samples taken after the stationary phase (two renewals) could not be told apart: the same Pearson with the data (0.982 and 0.983), the same mean energy (70.2), and a Kolmogorov–Smirnov distance between their energy distributions (0.018, on halves of 5,120 sequences) within that between two halves of the same set (0.029 and 0.015). This is one family with a fast ladder. Use <code>--ptt-stationary</code> when the samples must be certified, or when the trapped-configuration panel flags links; then compare the cluster shares of the two settings.</p>
+<p>Extra batches, when more sequences are needed than chains per rung, are separated by one renewal time.</p>
+<p><a href="../../figures/rf00379/sampling/ptt_renewal.png"><img alt="RF00379 renewal" src="../../figures/rf00379/sampling/ptt_renewal.png" width="880" /></a></p>
+<p><em>RF00379 with <code>--ptt-stationary</code>. Left: warmup; right: stationary phase. Top, linear scale: the fresh endpoint fraction <span class="arithmatex">\(F\)</span> (orange) rises as the old ladder fraction <span class="arithmatex">\(G\)</span> (blue) falls. Bottom, log scale: both old fractions decay nearly exponentially; the endpoint fraction <span class="arithmatex">\(1-F\)</span> is noisy and crosses <span class="arithmatex">\(\varepsilon\)</span> (red dotted) well before <span class="arithmatex">\(G\)</span> reaches its threshold <span class="arithmatex">\(\varepsilon/n_{\rm models}\)</span> (blue dotted), which decides the stop (green dashed, 258 and 259 rounds). The black dashed line is the fit of <span class="arithmatex">\(G\)</span>, with a decay time of 41 rounds. The two phases look alike: the warmup had already brought the ladder to equilibrium.</em></p>
+<p><strong>Fitting <span class="arithmatex">\(G\)</span> and the decay time.</strong> When old configurations leave the ladder at a steady rate, <span class="arithmatex">\(G\)</span> decays exponentially, <span class="arithmatex">\(G(t) \simeq G_0\,e^{-t/\tau}\)</span>, so <span class="arithmatex">\(\log G\)</span> is a straight line of slope <span class="arithmatex">\(-1/\tau\)</span> and the <strong>decay time</strong> <span class="arithmatex">\(\tau\)</span>, in exchange rounds, is the characteristic time of the renewal. It is the one number that says how slowly the ladder forgets, and it sets the cost of sampling: the stopping threshold <span class="arithmatex">\(\varepsilon/n_{\rm models}\)</span> is reached after about <span class="arithmatex">\(\tau\,\ln(G_0 n_{\rm models}/\varepsilon)\)</span> rounds. To estimate it:</p>
+<ol>
+<li>take <span class="arithmatex">\(G(t)\)</span> round by round (<code>logs/ptt_renewal.log</code>, column <code>ladder_old</code>) and keep the rounds with <span class="arithmatex">\(0 &lt; G &lt; 0.5\)</span>. The first rounds, before fresh configurations have reached every rung, and the counting floor (a handful of old configurations out of all those in the ladder) are left out;</li>
+<li>keep the most recent half of those rounds: the slowest configurations leave last, so an early fit underestimates the decay time and predicts renewal too soon;</li>
+<li>fit a straight line to <span class="arithmatex">\(\log G\)</span> against the round, <span class="arithmatex">\(\log G = a - t/\tau\)</span>, by least squares. The decay time is <span class="arithmatex">\(\tau = -1/\text{slope}\)</span>. A slope that is not negative means that <span class="arithmatex">\(G\)</span> is not decaying;</li>
+<li>the renewal round predicted by the fit is the one at which the line reaches the threshold, <span class="arithmatex">\((\log\{\varepsilon/n_{\rm models}\} - a)/\text{slope}\)</span>.</li>
+</ol>
+<p>In Python, for the warmup of a run:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="o">,</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="n">log</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"sample/logs/ptt_renewal.log"</span><span class="p">)</span>
+<span class="n">G</span> <span class="o">=</span> <span class="n">log</span><span class="p">[</span><span class="n">log</span><span class="o">.</span><span class="n">phase</span> <span class="o">==</span> <span class="s2">"warmup"</span><span class="p">]</span><span class="o">.</span><span class="n">ladder_old</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+<span class="n">rounds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">G</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">use</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">((</span><span class="n">G</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">G</span> <span class="o">&lt;</span> <span class="mf">0.5</span><span class="p">))</span>
+<span class="n">use</span> <span class="o">=</span> <span class="n">use</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">use</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span><span class="p">:]</span>                                  <span class="c1"># most recent half</span>
+<span class="n">slope</span><span class="p">,</span> <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">polyfit</span><span class="p">(</span><span class="n">rounds</span><span class="p">[</span><span class="n">use</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">G</span><span class="p">[</span><span class="n">use</span><span class="p">]),</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">tau</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span> <span class="o">/</span> <span class="n">slope</span>                                           <span class="c1"># decay time, in exchange rounds</span>
+</code></pre></div>
+<p>This is the fit the command runs: every 10 rounds during sampling, for the progress bar and the warnings below, and at the end of each phase, where the result is reported as <code>warmup_decay_rounds</code> and <code>stationary_decay_rounds</code> in <code>sampling.json</code> (<code>ptt_diagnostics.mixing</code>). On the bkace model of the benchmarks it gives 258 rounds. One round is <code>--ptt-local-sweeps</code> (10) local sweeps per rung. The fit only informs; counting old configurations decides.</p>
+<p><strong>What to look for.</strong> A straight line on the log scale is healthy. A tail that flattens means some configurations leave much more slowly than the rest, typically a population trapped in a basin of an upper model. While sampling, a line is fitted to <span class="arithmatex">\(\log G\)</span> every 10 rounds; the progress bar shows the predicted renewal round, and the command warns if <span class="arithmatex">\(G\)</span> stops decreasing, if its decay time more than doubles, or if renewal is predicted beyond <code>--ptt-max-rounds</code>. The fit only informs; counting old configurations decides. On RF00379 the prediction made after 60 rounds is within 3% of the actual renewal round (257 against 258). It is too early where the decay slows down, as below, because the slowest configurations leave last.</p>
+<p><img alt="LBD renewal, slowing down" src="../../figures/benchmarks/lbd_ptt_renewal.png" width="520" /></p>
+<p><em>LBD (tree-low-rank anchor, 9 models), sampled with a 10,000-round budget. On the log scale (bottom), <span class="arithmatex">\(G\)</span> is not a straight line: fitted over successive stretches of the run, its decay time grows from about 225 rounds in the first 1,000 rounds to 2,000, 8,000 and 30,000 rounds in the stretches 1,000–3,000, 3,000–6,000 and 6,000–10,000. The slower configurations are the last to leave. The budget ran out with <span class="arithmatex">\(G = 1.2\cdot10^{-3}\)</span>, above the stopping threshold <span class="arithmatex">\(\varepsilon/n_{\rm models} = 1.1\cdot10^{-3}\)</span> (dotted), so the run was marked as not converged. The endpoint itself was already 99.6% fresh.</em></p>
+<p>If the budget runs out, the samples are kept, marked as not converged, and <code>trapped_fraction</code> reports the old endpoint fraction; <code>old_fraction_by_model</code> shows where the old configurations are. A larger <code>--ptt-max-rounds</code> helps when <span class="arithmatex">\(G\)</span> is still decreasing, even slowly, as here: at the final decay time, renewal needed about 2,000 more rounds. With the default low-rank anchor, the same family renews in 1,614 rounds (<a href="../benchmarks/#ptt-with-different-anchors">benchmarks</a>). A plateau of <span class="arithmatex">\(G\)</span> points to the training ladder, which sampling cannot fix: see <a href="../diagnostics/#f7-slow-or-incomplete-ptt-sampling">F7</a>.</p>
+<p>Renewal is a diagnostic, not a proof: a mode of the final model that neither the ladder nor the local moves ever reach goes unnoticed.</p>
+<p><code>--ptt-mixing-method autocorrelation</code> replaces renewal with the integrated and exponential autocorrelation times of each configuration's position along the ladder, and spaces batches by twice the integrated time. It is the method of the original PTT implementation and is kept for comparison.</p>
+<p>After sampling, the final populations of every pair of neighbouring models are compared, to see whether swaps and renewal are healthy link by link: see <a href="../diagnostics/#ladder-health">Ladder health</a>.</p>
+<h2 id="comparing-samples-with-the-data">Comparing samples with the data</h2>
+<p>With a reference alignment, every sampling run compares the generated sequences with the (weighted) natural ones.</p>
+<p><a href="../../figures/rf00379/sampling/statistics_scatter.png"><img alt="Single-site, two-site and three-point statistics" src="../../figures/rf00379/sampling/statistics_scatter.png" width="960" /></a></p>
+<p><em>RF00379, 10,240 samples against the training data.</em></p>
+<p>Each panel gives the Pearson correlation, the slope of the least-squares line, and <span class="arithmatex">\(R^2 = 1 - \sum (y - x)^2 / \sum (x - \bar x)^2\)</span> about the identity, with <span class="arithmatex">\(x\)</span> the data and <span class="arithmatex">\(y\)</span> the samples. The Pearson correlation ignores the scale: samples at half the data's correlations still reach 1. <span class="arithmatex">\(R^2\)</span> reaches 1 only when the points lie on the diagonal, so it falls when the slope moves away from 1, and it can be negative. The Pearson correlation is also inflated when the points form separate clusters along the diagonal, as in the three-point panel, where agreeing on the sign alone already gives a high value; <span class="arithmatex">\(R^2\)</span> is much less sensitive to that.</p>
+<p><strong>Single-site frequencies</strong> (left). Training fits them directly, so they check the sampling rather than the model: a departure points at equilibration or temperature. Here the Pearson is 0.9998 and the slope 0.986.</p>
+<p><strong>Connected correlations</strong> (middle). Each point is one entry <span class="arithmatex">\(C_{ij}(a,b)\)</span>, data against samples. Points on the diagonal, a Pearson near the training value and a slope near 1 mean the pair statistics are reproduced. Finite samples scatter the points and lower the Pearson, so compare at equal sample size (by default, as many sequences as training chains for PTT, 10,240, and 2,048 for plain MCMC). On the healthy benchmark runs the sampled Pearson is 0.001–0.004 below the training value.</p>
+<p><strong>Three-point correlations</strong> (right). A pairwise model has no three-body interactions, but it does produce connected three-point correlations, through chains and loops of couplings and through collective modes such as subfamilies. The panel shows how much of them the model reproduces, on triplets chosen so that the comparison is neither a disguised two-point correlation nor noise: no two of the three states are strongly correlated (<span class="arithmatex">\(|r| &lt; 0.1\)</span>), and the correlation is at least five standard errors from zero in the data or in the samples (<a href="../../quantities/sampling/#three-point-correlations">selection</a>). The box also gives the Pearson of the same triplets between two random halves of the data, the best agreement the data allow. Here 926 of 754,000 candidate triplets are resolved: the model reaches a Pearson of 0.83 and an <span class="arithmatex">\(R^2\)</span> of 0.67, against 0.79 and 0.58 for the data halves, with a slope of 0.60, so it reproduces the sign and the ordering of these correlations but at 60% of their size. On bkace (L = 272, 13,058 sequences), 133,817 of 2,447,000 triplets are resolved, with a Pearson of 0.96, an <span class="arithmatex">\(R^2\)</span> of 0.92 and a slope of 0.93, against 0.93 and 0.86 for the data halves. When fewer than 20 triplets are resolved, the panel says so instead of plotting.</p>
+<p><strong>What the three-point panel tests.</strong> The Potts model is not fitted to three-point correlations, so the panel tests a prediction: the three-point correlations implied by the one- and two-point statistics. Because no two states of a plotted triplet are strongly correlated, these correlations do not come from direct couplings among the three sites, and they say nothing about contacts. They come from many small correlations adding up across the sequence: the organization of the family into subfamilies and, more generally, its phylogeny. A mixture of independent-site profiles, with no couplings at all, already reproduces a large part of them, and more of them as the number of clusters grows, as expected from a hierarchy of related sequences. A model that scores higher here therefore reproduces that collective structure more faithfully: which residues travel together across subfamilies, and in what proportions. This is a property of the generated distribution, the residue-level counterpart of the cluster shares in <code>data_vs_samples.png</code>. A slope well below 1 means that structure is present but too weak in the model. The gap between the model and the data halves mixes inaccuracies of the model with genuine higher-order effects, which a pairwise model cannot produce; this panel cannot tell them apart.</p>
+<p><img alt="PCA" src="../../figures/rf00379/sampling/pca_1_2.png" width="490" /></p>
+<p><strong>Principal components.</strong> Natural and generated sequences projected on the first principal components of the natural data, with marginal histograms. The generated cloud should cover every natural cluster with similar density. A missing or over-populated cluster is more informative than any aggregate number. PCA emphasizes directions of large variance and can miss small subfamilies.</p>
+<p><a href="../../figures/rf00379/data_vs_samples.png"><img alt="Data vs samples" src="../../figures/rf00379/data_vs_samples.png" width="860" /></a></p>
+<p><strong>Data vs samples</strong> (<code>data_vs_samples.png</code>, RF00379, 10,240 PTT samples).</p>
+<ul>
+<li><em>Top left, clusters of the data.</em> The weighted natural sequences are grouped by k-means on their first four principal components, here into 8 clusters, and drawn on the first two. The clusters are defined on the data only. Each generated sequence is then assigned to its nearest cluster centre.</li>
+<li><em>Top right, share of each cluster.</em> For every cluster, the fraction of the (weighted) data and of the samples in it, on a log scale; the label is the ratio samples/data. Here all ratios lie between ×0.85 and ×1.18. Ratios between ×0.75 and ×1.4 were found on the well-sampled benchmark models. A cluster far from ×1, or empty in the samples, is a region the model or its sampling mis-weights. Because every sample goes to its nearest centre, adjacent clusters can trade samples across a shared boundary, so read pairs of neighbouring clusters together.</li>
+<li><em>Bottom, energies under the model.</em> The distributions of the model energy of the training sequences and of the samples. Training sequences sit lower (mean 54.3 against 70.2 here) because the model was fitted to them, so the shift is expected and only the shapes are informative. A sample distribution with a second peak, or much broader than the data, points to a mode the data do not have.</li>
+</ul>
+<p>The cluster numbers are recomputed for every run and do not correspond between plots.</p>
+<p><strong>Distances</strong> (<code>distances.png</code>) test for memorization of the training set; they are described in <a href="../diagnostics/#distances-and-overfitting">Diagnose a run</a>.</p>
+<p><img alt="Energy vs CDE" src="../../figures/rf00379/sampling/energy_vs_cde.png" width="560" /></p>
+<p><strong>Energy vs context-dependent entropy.</strong> Each generated sequence's energy against its summed context-dependent entropy, with a linear fit. The slope (about 1.4 here, with <span class="arithmatex">\(R^2 \approx 0.60\)</span>) is the coefficient to use for the local free energy in <a href="../../usage/energies/#context-dependent-entropy-and-local-free-energy"><code>energies --local-lambda</code></a>.</p>
+<h2 id="steered-sampling">Steered sampling</h2>
+<p><a href="../../usage/sample/#steered-sampling-python">Steered sampling</a> adds hard constraints (allowed letters, Hamming windows) and soft costs (Hamming biases, callbacks, a colder <span class="arithmatex">\(\beta\)</span>) to the model. Both strategies apply the constraints inside the local moves, so a chain never leaves the allowed set, and PTT starts its ladder from the <a href="../anchor/#restricting-the-anchor-to-hamming-windows">anchor restricted to the windows</a>. How the moves, the ladder and the convergence checks work is described in <a href="../../quantities/sampling/#steered-sampling">Sampling quantities</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "content.code.copy"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>
