@@ -22,8 +22,6 @@ By default, the adabmDCA CLI trains and samples with **Parallel Trajectory Tempe
 
 CLI bmDCA training from scratch starts by default from a tractable **anchor** model instead of the profile (`--anchor`, default `low-rank`). The anchor is fitted to the data before training, sampled exactly and has a known normalization, like the profile, but it already captures part of the correlations. With PTT it sits at the bottom of the ladder, which then needs fewer models; with PCD it gives the initial parameters and chains. It builds on the exactly sampled low-rank models of [Béreux et al., ICLR 2025](https://proceedings.iclr.cc/paper_files/paper/2025/hash/4fe1859112230a032c7143a9adc3be78-Abstract-Conference.html).
 
-In an earlier benchmark, plain Monte Carlo sampling did not reach a mixing time within 10,000 sweeps on three of six families, and on one of them it missed a whole cluster that PTT samples reproduced.
-
 ## Features
 
 - Dense (`bmDCA`) and sparse (`eaDCA`, `edDCA`, `edgeDCA`) Potts models.
